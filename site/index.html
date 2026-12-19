@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Backgammon Advisor — the best move for your dice | Android app</title>
+<meta name="description" content="Backgammon Advisor is a free Android app: set up any position, enter your dice and get the best checker move from a neural-network engine. Works offline. English and Hebrew.">
+<link rel="canonical" href="https://backgammonadvisorai.com/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#2E6B3F">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://backgammonadvisorai.com/">
+<meta property="og:title" content="Backgammon Advisor — the best move for your dice">
+<meta property="og:description" content="Set up the board, enter your dice, get the best move. Free Android app, works offline.">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Backgammon Advisor",
+  "operatingSystem": "Android 7.0+",
+  "applicationCategory": "GameApplication",
+  "softwareVersion": "1.0",
+  "downloadUrl": "https://github.com/DanielE-1944/BackgammonAdvisor/releases/download/v1.0/BackgammonAdvisor-1.0.apk",
+  "url": "https://backgammonadvisorai.com/",
+  "inLanguage": ["en", "he"],
+  "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}
+}
+</script>
+<style>
+  :root {
+    --felt: #2E6B3F; --felt-dark: #1F4D2C; --wood: #5D3A1A; --wood-dark: #3E2510;
+    --cream: #F4ECDD; --paper: #FBF7EF; --red: #A0412D; --gold: #FFC107;
+    --ink: #2A1E12; --muted: #6B5B4A;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; color: var(--ink); background: var(--paper);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    line-height: 1.6; font-size: 17px;
+  }
+  a { color: var(--felt); }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 22px; }
+
+  /* Header */
+  header { background: var(--wood-dark); color: var(--cream); }
+  .bar { display: flex; align-items: center; justify-content: space-between; height: 62px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; color: var(--cream); text-decoration: none; }
+  .brand svg { width: 30px; height: 30px; }
+  nav { display: flex; align-items: center; gap: 22px; }
+  nav a { color: #E9DCC0; text-decoration: none; font-size: 15px; }
+  nav a:hover { color: #fff; }
+  .lang {
+    background: transparent; color: var(--cream); border: 1px solid #8A6A48;
+    border-radius: 999px; padding: 5px 14px; font: inherit; font-size: 14px; cursor: pointer;
+  }
+  .lang:hover { background: #5A3A1E; }
+
+  /* Hero */
+  .hero {
+    background:
+      radial-gradient(1200px 500px at 85% -10%, rgba(255,255,255,.08), transparent 60%),
+      linear-gradient(160deg, var(--felt) 0%, var(--felt-dark) 100%);
+    color: #fff; padding: 64px 0 72px;
+  }
+  .hero-grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: 48px; align-items: center; }
+  .eyebrow { display: inline-block; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: #CFE6D3; margin-bottom: 14px; }
+  h1 { font-family: Georgia, "Times New Roman", serif; font-size: clamp(34px, 5vw, 54px); line-height: 1.1; margin: 0 0 18px; font-weight: 700; }
+  html[dir="rtl"] h1, html[dir="rtl"] h2 { font-family: system-ui, "Segoe UI", Arial, sans-serif; }
+  .lead { font-size: 19px; color: #E3F0E5; max-width: 34em; margin: 0 0 28px; }
+  .cta { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 10px; background: var(--gold); color: #2A1E12;
+    font-weight: 700; text-decoration: none; padding: 14px 24px; border-radius: 12px; font-size: 17px;
+    box-shadow: 0 6px 18px rgba(0,0,0,.25);
+  }
+  .btn:hover { background: #FFD54F; }
+  .btn svg { width: 20px; height: 20px; }
+  .meta { font-size: 14px; color: #CFE6D3; }
+
+  /* Phone mockup */
+  .phone {
+    width: 300px; max-width: 100%; margin: 0 auto; background: #111; border-radius: 34px; padding: 12px;
+    box-shadow: 0 24px 60px rgba(0,0,0,.45);
+  }
+  .screen { color: var(--ink); background: var(--cream); border-radius: 24px; overflow: hidden; padding: 14px 12px 16px; direction: ltr; }
+  .screen .t { font-weight: 700; color: var(--wood); font-size: 16px; margin: 4px 2px 8px; }
+  .board { width: 100%; height: auto; display: block; border-radius: 4px; }
+  .screen .pips { font-size: 11px; color: #555; margin: 8px 2px 6px; }
+  .screen .dice { display: flex; gap: 6px; align-items: center; font-size: 12px; margin: 0 2px 8px; }
+  .die { width: 26px; height: 26px; border-radius: 6px; background: #fff; border: 1px solid #bbb; display: grid; place-items: center; font-weight: 700; }
+  .screen .res { text-align: center; color: var(--felt); font-weight: 700; font-size: 15px; margin-top: 6px; }
+
+  /* Sections */
+  section { padding: 64px 0; }
+  h2 { font-family: Georgia, "Times New Roman", serif; font-size: 32px; margin: 0 0 10px; color: var(--wood-dark); }
+  .sub { color: var(--muted); margin: 0 0 34px; max-width: 40em; }
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .card { background: #fff; border: 1px solid #EADFCB; border-radius: 16px; padding: 24px; }
+  .card h3 { margin: 10px 0 6px; font-size: 18px; color: var(--wood-dark); }
+  .card p { margin: 0; color: var(--muted); font-size: 15.5px; }
+  .ico { width: 42px; height: 42px; border-radius: 10px; background: var(--felt); display: grid; place-items: center; color: #fff; font-weight: 800; }
+  .alt { background: #F1E8D8; }
+  ol.steps { list-style: none; padding: 0; margin: 0; display: grid; gap: 16px; counter-reset: s; }
+  ol.steps li { counter-increment: s; background: #fff; border-radius: 14px; padding: 18px 20px 18px 66px; position: relative; border: 1px solid #EADFCB; }
+  html[dir="rtl"] ol.steps li { padding: 18px 66px 18px 20px; }
+  ol.steps li::before {
+    content: counter(s); position: absolute; left: 18px; top: 16px; width: 34px; height: 34px; border-radius: 50%;
+    background: var(--red); color: #fff; display: grid; place-items: center; font-weight: 700;
+  }
+  html[dir="rtl"] ol.steps li::before { left: auto; right: 18px; }
+  ol.steps b { display: block; color: var(--wood-dark); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+  details { background: #fff; border: 1px solid #EADFCB; border-radius: 12px; padding: 14px 18px; margin-bottom: 12px; }
+  summary { cursor: pointer; font-weight: 600; color: var(--wood-dark); }
+  details p { margin: 10px 0 0; color: var(--muted); }
+  code { background: #F1E8D8; padding: 1px 6px; border-radius: 6px; font-size: .92em; direction: ltr; unicode-bidi: embed; }
+
+  .final { background: var(--wood-dark); color: var(--cream); text-align: center; }
+  .final h2 { color: #fff; }
+  .final .sub { color: #D9C9AA; margin-left: auto; margin-right: auto; }
+
+  footer { background: #23150A; color: #BFAE90; font-size: 14px; padding: 28px 0; }
+  footer .wrap { display: flex; flex-wrap: wrap; gap: 14px 28px; justify-content: space-between; }
+  footer a { color: #E9DCC0; }
+
+  @media (max-width: 860px) {
+    .hero-grid, .two { grid-template-columns: 1fr; }
+    .cards { grid-template-columns: 1fr; }
+    nav a.hide-sm { display: none; }
+    .hero { padding: 44px 0 56px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap bar">
+    <a class="brand" href="#top" aria-label="Backgammon Advisor">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#2E6B3F"/><rect x="8" y="12" width="48" height="40" fill="#3E2510"/><rect x="10" y="14" width="44" height="36" fill="#2E6B3F"/><path d="M10 14h7l-3.5 15zM17 14h7l-3.5 15zM24 14h7l-3.5 15zM33 14h7l-3.5 15zM40 14h7l-3.5 15zM47 14h7l-3.5 15z" fill="#E8D5A9"/><path d="M10 50h7l-3.5-15zM24 50h7l-3.5-15zM40 50h7l-3.5-15z" fill="#A0412D"/><circle cx="50.5" cy="46" r="3.3" fill="#F7F3E8"/><circle cx="13.5" cy="18" r="3.3" fill="#1E1E1E"/></svg>
+      <span data-i18n="brand">Backgammon Advisor</span>
+    </a>
+    <nav>
+      <a class="hide-sm" href="#features" data-i18n="navFeatures">Features</a>
+      <a class="hide-sm" href="#install" data-i18n="navInstall">Install</a>
+      <a class="hide-sm" href="#faq" data-i18n="navFaq">FAQ</a>
+      <button class="lang" id="lang" type="button" aria-label="Switch language">עברית</button>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <span class="eyebrow" data-i18n="eyebrow">Free Android app · works offline</span>
+        <h1 data-i18n="h1">Roll the dice. Get the best move.</h1>
+        <p class="lead" data-i18n="lead">Set up any backgammon position, enter your dice, and a neural-network engine tells you exactly how to move your checkers — shown as notation and as arrows on the board.</p>
+        <div class="cta">
+          <a class="btn" href="https://github.com/DanielE-1944/BackgammonAdvisor/releases/download/v1.0/BackgammonAdvisor-1.0.apk" download>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+            <span data-i18n="download">Download for Android</span>
+          </a>
+          <span class="meta" data-i18n="meta">Version 1.0 · APK · 12 MB · Android 7.0+</span>
+        </div>
+      </div>
+      <div class="phone" aria-hidden="true">
+        <div class="screen">
+          <div class="t">Backgammon Advisor</div>
+          <svg class="board" viewBox="0 0 280 232" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Backgammon board with the suggested move 8/5 6/5"><rect width="280.0" height="232.0" fill="#5D3A1A"/><rect x="0" y="10.0" width="260.0" height="212.0" fill="#2E6B3F"/><rect x="120.0" y="10.0" width="20.0" height="212.0" fill="#4A2E14"/><rect x="260.0" y="10.0" width="20.0" height="212.0" fill="#4A2E14"/><polygon points="240.0,222.0 260.0,222.0 250.0,133.0" fill="#A0412D"/><text x="250.0" y="229.8" font-size="6.6" fill="#F3E6C8" text-anchor="middle" font-family="sans-serif">1</text><polygon points="220.0,222.0 240.0,222.0 230.0,133.0" fill="#E8D5A9"/><text x="230.0" y="229.8" font-size="6.6" fill="#F3E6C8" text-anchor="middle" font-family="sans-serif">2</text><polygon points="200.0,222.0 220.0,222.0 210.0,133.0" fill="#A0412D"/><text x="210.0" y="229.8" font-size="6.6" fill="#F3E6C8" text-anchor="middle" font-family="sans-serif">3</text><polygon points="180.0,222.0 200.0,222.0 190.0,133.0" fill="#E8D5A9"/><text x="190.0" y="229.8" font-size="6.6" fill="#F3E6C8" text-anchor="middle" font-family="sans-serif">4</text><polygon points="160.0,222.0 180.0,222.0 170.0,133.0" fill="#A0412D"/><text x="170.0" y="229.8" font-size="6.6" fill="#F3E6C8" text-anchor="middle" font-family="sans-serif">5</text><polygon points="140.0,222.0 160.0,222.0 150.0,133.0" fill="#E8D5A9"/><text x="150.0" y="229.8" font-size="6.6" fill="#F3E6C8" text-anchor="middle" font-family="sans-serif">6</text><polygon points="100.0,222.0 120.0,222.0 110.0,133.0" fill="#A0412D"/><text x="110.0" y="229.8" font-size="6.6" fill="#F3E6C8" text-anchor="middle" font-family="sans-serif">7</text><polygon points="80.0,222.0 100.0,222.0 90.0,133.0" fill="#E8D5A9"/><text x="90.0" y="229.8" font-size="6.6" fill="#F3E6C8" text-anchor="middle" font-family="sans-serif">8</text><polygon points="60.0,222.0 80.0,222.0 70.0,133.0" fill="#A0412D"/><text x="70.0" y="229.8" font-size="6.6" fill="#F3E6C8" text-anchor="middle" font-family="sans-serif">9</text><polygon points="40.0,222.0 60.0,222.0 50.0,133.0" fill="#E8D5A9"/><text x="50.0" y="229.8" font-size="6.6" fill="#F3E6C8" text-anchor="middle" font-family="sans-serif">10</text><polygon points="20.0,222.0 40.0,222.0 30.0,133.0" fill="#A0412D"/><text x="30.0" y="229.8" font-size="6.6" fill="#F3E6C8" text-anchor="middle" font-family="sans-serif">11</text><polygon points="0.0,222.0 20.0,222.0 10.0,133.0" fill="#E8D5A9"/><text x="10.0" y="229.8" font-size="6.6" fill="#F3E6C8" text-anchor="middle" font-family="sans-serif">12</text><polygon points="0.0,10.0 20.0,10.0 10.0,99.0" fill="#A0412D"/><text x="10.0" y="7.5" font-size="6.6" fill="#F3E6C8" text-anchor="middle" font-family="sans-serif">13</text><polygon points="20.0,10.0 40.0,10.0 30.0,99.0" fill="#E8D5A9"/><text x="30.0" y="7.5" font-size="6.6" fill="#F3E6C8" text-anchor="middle" font-family="sans-serif">14</text><polygon points="40.0,10.0 60.0,10.0 50.0,99.0" fill="#A0412D"/><text x="50.0" y="7.5" font-size="6.6" fill="#F3E6C8" text-anchor="middle" font-family="sans-serif">15</text><polygon points="60.0,10.0 80.0,10.0 70.0,99.0" fill="#E8D5A9"/><text x="70.0" y="7.5" font-size="6.6" fill="#F3E6C8" text-anchor="middle" font-family="sans-serif">16</text><polygon points="80.0,10.0 100.0,10.0 90.0,99.0" fill="#A0412D"/><text x="90.0" y="7.5" font-size="6.6" fill="#F3E6C8" text-anchor="middle" font-family="sans-serif">17</text><polygon points="100.0,10.0 120.0,10.0 110.0,99.0" fill="#E8D5A9"/><text x="110.0" y="7.5" font-size="6.6" fill="#F3E6C8" text-anchor="middle" font-family="sans-serif">18</text><polygon points="140.0,10.0 160.0,10.0 150.0,99.0" fill="#A0412D"/><text x="150.0" y="7.5" font-size="6.6" fill="#F3E6C8" text-anchor="middle" font-family="sans-serif">19</text><polygon points="160.0,10.0 180.0,10.0 170.0,99.0" fill="#E8D5A9"/><text x="170.0" y="7.5" font-size="6.6" fill="#F3E6C8" text-anchor="middle" font-family="sans-serif">20</text><polygon points="180.0,10.0 200.0,10.0 190.0,99.0" fill="#A0412D"/><text x="190.0" y="7.5" font-size="6.6" fill="#F3E6C8" text-anchor="middle" font-family="sans-serif">21</text><polygon points="200.0,10.0 220.0,10.0 210.0,99.0" fill="#E8D5A9"/><text x="210.0" y="7.5" font-size="6.6" fill="#F3E6C8" text-anchor="middle" font-family="sans-serif">22</text><polygon points="220.0,10.0 240.0,10.0 230.0,99.0" fill="#A0412D"/><text x="230.0" y="7.5" font-size="6.6" fill="#F3E6C8" text-anchor="middle" font-family="sans-serif">23</text><polygon points="240.0,10.0 260.0,10.0 250.0,99.0" fill="#E8D5A9"/><text x="250.0" y="7.5" font-size="6.6" fill="#F3E6C8" text-anchor="middle" font-family="sans-serif">24</text><circle cx="250.0" cy="19.2" r="9.2" fill="#F7F3E8" stroke="#777" stroke-width="0.8"/><circle cx="250.0" cy="37.6" r="9.2" fill="#F7F3E8" stroke="#777" stroke-width="0.8"/><circle cx="10.0" cy="19.2" r="9.2" fill="#F7F3E8" stroke="#777" stroke-width="0.8"/><circle cx="10.0" cy="37.6" r="9.2" fill="#F7F3E8" stroke="#777" stroke-width="0.8"/><circle cx="10.0" cy="56.0" r="9.2" fill="#F7F3E8" stroke="#777" stroke-width="0.8"/><circle cx="10.0" cy="74.4" r="9.2" fill="#F7F3E8" stroke="#777" stroke-width="0.8"/><circle cx="10.0" cy="92.8" r="9.2" fill="#F7F3E8" stroke="#777" stroke-width="0.8"/><circle cx="90.0" cy="212.8" r="9.2" fill="#F7F3E8" stroke="#777" stroke-width="0.8"/><circle cx="90.0" cy="194.4" r="9.2" fill="#F7F3E8" stroke="#777" stroke-width="0.8"/><circle cx="90.0" cy="176.0" r="9.2" fill="#F7F3E8" stroke="#777" stroke-width="0.8"/><circle cx="150.0" cy="212.8" r="9.2" fill="#F7F3E8" stroke="#777" stroke-width="0.8"/><circle cx="150.0" cy="194.4" r="9.2" fill="#F7F3E8" stroke="#777" stroke-width="0.8"/><circle cx="150.0" cy="176.0" r="9.2" fill="#F7F3E8" stroke="#777" stroke-width="0.8"/><circle cx="150.0" cy="157.6" r="9.2" fill="#F7F3E8" stroke="#777" stroke-width="0.8"/><circle cx="150.0" cy="139.2" r="9.2" fill="#F7F3E8" stroke="#777" stroke-width="0.8"/><circle cx="250.0" cy="212.8" r="9.2" fill="#1E1E1E" stroke="#777" stroke-width="0.8"/><circle cx="250.0" cy="194.4" r="9.2" fill="#1E1E1E" stroke="#777" stroke-width="0.8"/><circle cx="10.0" cy="212.8" r="9.2" fill="#1E1E1E" stroke="#777" stroke-width="0.8"/><circle cx="10.0" cy="194.4" r="9.2" fill="#1E1E1E" stroke="#777" stroke-width="0.8"/><circle cx="10.0" cy="176.0" r="9.2" fill="#1E1E1E" stroke="#777" stroke-width="0.8"/><circle cx="10.0" cy="157.6" r="9.2" fill="#1E1E1E" stroke="#777" stroke-width="0.8"/><circle cx="10.0" cy="139.2" r="9.2" fill="#1E1E1E" stroke="#777" stroke-width="0.8"/><circle cx="90.0" cy="19.2" r="9.2" fill="#1E1E1E" stroke="#777" stroke-width="0.8"/><circle cx="90.0" cy="37.6" r="9.2" fill="#1E1E1E" stroke="#777" stroke-width="0.8"/><circle cx="90.0" cy="56.0" r="9.2" fill="#1E1E1E" stroke="#777" stroke-width="0.8"/><circle cx="150.0" cy="19.2" r="9.2" fill="#1E1E1E" stroke="#777" stroke-width="0.8"/><circle cx="150.0" cy="37.6" r="9.2" fill="#1E1E1E" stroke="#777" stroke-width="0.8"/><circle cx="150.0" cy="56.0" r="9.2" fill="#1E1E1E" stroke="#777" stroke-width="0.8"/><circle cx="150.0" cy="74.4" r="9.2" fill="#1E1E1E" stroke="#777" stroke-width="0.8"/><circle cx="150.0" cy="92.8" r="9.2" fill="#1E1E1E" stroke="#777" stroke-width="0.8"/><line x1="90.0" y1="176.0" x2="165.1" y2="210.5" stroke="#FFC107" stroke-opacity=".92" stroke-width="3.2" stroke-linecap="round"/><polygon points="170.0,212.8 161.0,213.0 164.3,205.9" fill="#FFC107" fill-opacity=".92"/><circle cx="90.0" cy="176.0" r="2.4" fill="#FFC107"/><line x1="150.0" y1="139.2" x2="168.2" y2="189.3" stroke="#FFC107" stroke-opacity=".92" stroke-width="3.2" stroke-linecap="round"/><polygon points="170.0,194.4 163.6,188.1 170.9,185.4" fill="#FFC107" fill-opacity=".92"/><circle cx="150.0" cy="139.2" r="2.4" fill="#FFC107"/></svg>
+          <div class="pips">Pip count — you: 167 &nbsp; opponent: 167</div>
+          <div class="dice">Your dice: <span class="die">3</span><span class="die">1</span></div>
+          <div class="res">Best move: 8/5 6/5</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="features">
+    <div class="wrap">
+      <h2 data-i18n="featTitle">Made for real games</h2>
+      <p class="sub" data-i18n="featSub">Playing at a table, online, or reviewing a match? Put the position on the board and see what a strong engine would play.</p>
+      <div class="cards">
+        <div class="card"><div class="ico">⚄</div><h3 data-i18n="f1t">Any position, any roll</h3><p data-i18n="f1p">Tap points to place checkers for both sides, including the bar. Choose your dice or roll random ones.</p></div>
+        <div class="card"><div class="ico">↗</div><h3 data-i18n="f2t">Clear advice</h3><p data-i18n="f2p">The best move appears in standard notation (like 8/5 6/5) and as arrows on the board. One tap plays it for you.</p></div>
+        <div class="card"><div class="ico">✈</div><h3 data-i18n="f3t">Offline and private</h3><p data-i18n="f3p">The engine runs on your phone. No account, no ads, no internet needed — nothing leaves your device.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="alt">
+    <div class="wrap two">
+      <div>
+        <h2 data-i18n="howTitle">How it works</h2>
+        <p class="sub" data-i18n="howSub">Three steps, a few seconds.</p>
+        <ol class="steps">
+          <li><b data-i18n="s1t">Set up the board</b><span data-i18n="s1p">Start from the opening position or clear the board. Tap to add a checker, long-press to remove one.</span></li>
+          <li><b data-i18n="s2t">Enter your dice</b><span data-i18n="s2p">Pick the two numbers you rolled. Doubles are played four times, as in the real game.</span></li>
+          <li><b data-i18n="s3t">Tap “Best move”</b><span data-i18n="s3p">The engine evaluates every legal move and shows the strongest one. Tap “Apply move” to play it.</span></li>
+        </ol>
+      </div>
+      <div id="install">
+        <h2 data-i18n="insTitle">Installing the APK</h2>
+        <p class="sub" data-i18n="insSub">The app is distributed directly, not through Google Play. Installing takes a minute:</p>
+        <ol class="steps">
+          <li><b data-i18n="i1t">Download</b><span data-i18n="i1p">Tap “Download for Android” on your phone. If Chrome warns about the file type, tap “Download anyway”.</span></li>
+          <li><b data-i18n="i2t">Open the file</b><span data-i18n="i2p">Open BackgammonAdvisor-1.0.apk from the notification or from your Downloads folder.</span></li>
+          <li><b data-i18n="i3t">Allow and install</b><span data-i18n="i3p">If asked, allow installing apps from this source, then tap Install.</span></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq">
+    <div class="wrap">
+      <h2 data-i18n="faqTitle">Questions</h2>
+      <p class="sub"></p>
+      <details><summary data-i18n="q1">Which engine does it use?</summary><p data-i18n="a1">wildbg, an open-source backgammon engine based on neural networks (MIT / Apache-2.0 license). It runs entirely on your phone.</p></details>
+      <details><summary data-i18n="q2">Does it give doubling-cube advice?</summary><p data-i18n="a2">Not yet. Version 1.0 suggests checker moves only, evaluated for money play (cubeless).</p></details>
+      <details><summary data-i18n="q3">Which phones are supported?</summary><p data-i18n="a3">Android 7.0 or newer on 64-bit ARM devices — practically every phone from the last several years.</p></details>
+      <details><summary data-i18n="q4">Is it free? Does it collect data?</summary><p data-i18n="a4">It is free, with no ads and no account. The app does not use the internet and collects no data.</p></details>
+      <details><summary data-i18n="q5">Why isn't it on Google Play?</summary><p data-i18n="a5">It is distributed as a signed APK from GitHub. You can check the release and its SHA-256 checksum on the GitHub release page.</p></details>
+    </div>
+  </section>
+
+  <section class="final">
+    <div class="wrap">
+      <h2 data-i18n="finTitle">Your next roll, solved.</h2>
+      <p class="sub" data-i18n="finSub">Free, offline, in English and Hebrew.</p>
+      <a class="btn" href="https://github.com/DanielE-1944/BackgammonAdvisor/releases/download/v1.0/BackgammonAdvisor-1.0.apk" download>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+        <span data-i18n="download">Download for Android</span>
+      </a>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 Backgammon Advisor</span>
+    <span><span data-i18n="also">Also by us:</span> <a href="https://chessadvisorai.com/">Chess Advisor</a> · <a href="https://pokeradvisorai.com/">Poker Advisor</a></span>
+    <span><a href="https://github.com/DanielE-1944/BackgammonAdvisor/releases" data-i18n="releases">GitHub releases</a> · <a href="https://github.com/carsten-wenderdel/wildbg" data-i18n="engine">wildbg engine</a></span>
+  </div>
+</footer>
+
+<script>
+  var HE = {
+    brand: "יועץ שש-בש",
+    navFeatures: "יכולות", navInstall: "התקנה", navFaq: "שאלות",
+    eyebrow: "אפליקציה חינמית לאנדרואיד · עובדת בלי אינטרנט",
+    h1: "מטילים קוביות. מקבלים את המהלך הטוב ביותר.",
+    lead: "מציבים כל עמדה בשש-בש, בוחרים את הקוביות, ומנוע מבוסס רשתות נוירונים אומר בדיוק איך להזיז את האבנים — בכתב וגם בחצים על הלוח.",
+    download: "הורדה לאנדרואיד",
+    meta: "גרסה 1.0 · APK · ‏12MB · אנדרואיד 7.0 ומעלה",
+    featTitle: "בנוי למשחקים אמיתיים",
+    featSub: "משחקים ליד שולחן, אונליין או מנתחים משחק? מציבים את העמדה על הלוח ורואים מה מנוע חזק היה משחק.",
+    f1t: "כל עמדה, כל הטלה", f1p: "מקישים על הנקודות כדי להציב אבנים לשני הצדדים, כולל הבר. בוחרים קוביות או מטילים אקראית.",
+    f2t: "ייעוץ ברור", f2p: "המהלך הטוב ביותר מוצג בכתיב מקובל (כמו \u20668/5 6/5\u2069) וגם כחצים על הלוח. הקשה אחת מבצעת אותו.",
+    f3t: "בלי אינטרנט ובפרטיות", f3p: "המנוע רץ בטלפון שלך. בלי חשבון, בלי פרסומות, בלי אינטרנט — שום מידע לא יוצא מהמכשיר.",
+    howTitle: "איך זה עובד", howSub: "שלושה שלבים, כמה שניות.",
+    s1t: "מציבים את הלוח", s1p: "מתחילים מעמדת הפתיחה או מלוח ריק. הקשה מוסיפה אבן, לחיצה ארוכה מסירה.",
+    s2t: "בוחרים קוביות", s2p: "בוחרים את שני המספרים שיצאו. דאבל משוחק ארבע פעמים, כמו במשחק האמיתי.",
+    s3t: "מקישים \"המהלך הטוב ביותר\"", s3p: "המנוע בודק כל מהלך חוקי ומציג את החזק ביותר. \"בצע מהלך\" משחק אותו על הלוח.",
+    insTitle: "התקנת ה-APK", insSub: "האפליקציה מופצת ישירות ולא דרך Google Play. ההתקנה לוקחת דקה:",
+    i1t: "הורדה", i1p: "מקישים \"הורדה לאנדרואיד\" בטלפון. אם Chrome מזהיר על סוג הקובץ, מקישים \"הורד בכל זאת\".",
+    i2t: "פותחים את הקובץ", i2p: "פותחים את BackgammonAdvisor-1.0.apk מההתראה או מתיקיית ההורדות.",
+    i3t: "מאשרים ומתקינים", i3p: "אם מתבקשים, מאשרים התקנת אפליקציות מהמקור הזה ומקישים \"התקן\".",
+    faqTitle: "שאלות",
+    q1: "באיזה מנוע האפליקציה משתמשת?", a1: "wildbg — מנוע שש-בש בקוד פתוח מבוסס רשתות נוירונים (רישיון MIT / Apache-2.0). הוא רץ כולו בטלפון.",
+    q2: "יש ייעוץ על קוביית ההכפלה?", a2: "עדיין לא. גרסה 1.0 מציעה רק הזזת אבנים, בהערכה של משחק על כסף (ללא קובייה).",
+    q3: "באילו טלפונים היא עובדת?", a3: "אנדרואיד 7.0 ומעלה במכשירי ARM של 64 ביט — כמעט כל טלפון מהשנים האחרונות.",
+    q4: "היא חינמית? אוספת מידע?", a4: "חינמית, בלי פרסומות ובלי חשבון. האפליקציה לא משתמשת באינטרנט ולא אוספת שום מידע.",
+    q5: "למה היא לא ב-Google Play?", a5: "היא מופצת כקובץ APK חתום מ-GitHub. אפשר לבדוק את הגרסה ואת ה-SHA-256 שלה בעמוד הגרסה ב-GitHub.",
+    finTitle: "ההטלה הבאה שלך — פתורה.", finSub: "חינם, בלי אינטרנט, בעברית ובאנגלית.",
+    also: "עוד מאיתנו:", releases: "גרסאות ב-GitHub", engine: "מנוע wildbg"
+  };
+  var EN = {};
+  document.querySelectorAll("[data-i18n]").forEach(function (el) { EN[el.getAttribute("data-i18n")] = el.textContent; });
+  var titles = {
+    en: [document.title, document.querySelector('meta[name="description"]').content],
+    he: ["יועץ שש-בש — המהלך הטוב ביותר לקוביות שלך | אפליקציה לאנדרואיד",
+         "יועץ שש-בש: אפליקציה חינמית לאנדרואיד. מציבים עמדה, בוחרים קוביות ומקבלים את המהלך הטוב ביותר ממנוע רשתות נוירונים. עובדת בלי אינטרנט."]
+  };
+  function apply(lang) {
+    var d = lang === "he" ? HE : EN;
+    document.querySelectorAll("[data-i18n]").forEach(function (el) {
+      var k = el.getAttribute("data-i18n"); if (d[k] !== undefined) el.textContent = d[k];
+    });
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === "he" ? "rtl" : "ltr";
+    document.title = titles[lang][0];
+    document.querySelector('meta[name="description"]').content = titles[lang][1];
+    document.getElementById("lang").textContent = lang === "he" ? "English" : "עברית";
+    try { localStorage.setItem("lang", lang); } catch (e) {}
+  }
+  var saved = null;
+  try { saved = localStorage.getItem("lang"); } catch (e) {}
+  var param = new URLSearchParams(location.search).get("lang");
+  var initial = param || saved || ((navigator.language || "").toLowerCase().indexOf("he") === 0 ? "he" : "en");
+  if (initial === "he") apply("he");
+  document.getElementById("lang").addEventListener("click", function () {
+    apply(document.documentElement.lang === "he" ? "en" : "he");
+  });
+</script>
+</body>
+</html>
