@@ -65,7 +65,9 @@ public class MainActivity extends AppCompatActivity {
             {"hintBtn", "Hint", "רמז"},
             {"playBest", "Play best move", "שחק את המהלך הטוב ביותר"},
             {"youPlayedBest", "You played the best move: %s", "שיחקת את המהלך הטוב ביותר: %s"},
-            {"newGameStatus", "New game — tap 🎲 Roll for the opening roll.", "משחק חדש — הקש 🎲 הטל להטלת הפתיחה."},
+            {"newGameStatus", "New game — tap 🎲 Roll: you and the engine each roll one die. The higher number starts.", "משחק חדש — הקש 🎲 הטל: אתה והמנוע מטילים קובייה אחת כל אחד. המספר הגבוה מתחיל."},
+            {"openingTie", "Opening roll — you %d, engine %d. A tie — tap 🎲 Roll again.", "הטלת פתיחה — אתה %d, המנוע %d. תיקו — הקש 🎲 הטל שוב."},
+            {"openingDice", "You %s   ·   Engine %s", "אתה %s   ·   המנוע %s"},
             {"newGameStatusReal", "New game — enter the opening roll, then tap who starts.", "משחק חדש — הזן את הטלת הפתיחה ובחר מי מתחיל."},
             {"opening", "Opening roll — you %d, engine %d. %s", "הטלת פתיחה — אתה %d, המנוע %d. %s"},
             {"openYou", "You start.", "אתה מתחיל."},
@@ -710,23 +712,28 @@ public class MainActivity extends AppCompatActivity {
     /** 🎲 Roll: the app rolls the dice and the turn is played right away. */
     private void rollAndPlay() {
         if (phase == P_START) {
-            int w, b;
-            do {
-                w = random.nextInt(6) + 1;
-                b = random.nextInt(6) + 1;
-            } while (w == b);
-            showDice(w, b);
-            if (w > b) {
-                startYourTurn(w, b, String.format(t("opening"), w, b, t("openYou")));
-            } else {
-                final int fw = w, fb = b, id = gameId;
-                setStatus("opening", new Object[]{w, b, t("openEngine")}, "");
-                phase = P_ENGINE;
-                updatePlayButtons();
-                main.postDelayed(() -> {
-                    if (id == gameId) engineTurn(fb, fw);
-                }, 1200);
+            // Opening roll: one die each, shown on its own before the first move
+            final int w = random.nextInt(6) + 1;
+            final int b = random.nextInt(6) + 1;
+            playDiceView.setText(String.format(t("openingDice"), DIE_FACES[w], DIE_FACES[b]));
+            if (w == b) {
+                setStatus("openingTie", new Object[]{w, b}, "");
+                return; // still P_START: roll again
             }
+            final int id = gameId;
+            phase = P_ENGINE; // short pause, buttons locked
+            updatePlayButtons();
+            setStatus("opening", new Object[]{w, b, t(w > b ? "openYou" : "openEngine")}, "");
+            main.postDelayed(() -> {
+                if (id != gameId) return;
+                if (w > b) {
+                    showDice(w, b);
+                    startYourTurn(w, b, String.format(t("opening"), w, b, t("openYou")));
+                } else {
+                    showDice(b, w);
+                    engineTurn(b, w);
+                }
+            }, 2000);
             return;
         }
         if (phase != P_ROLL && phase != P_ENGINE_DICE) return;
