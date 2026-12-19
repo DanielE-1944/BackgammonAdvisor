@@ -1,0 +1,45 @@
+name: Build wildbg engine for Android
+
+# Run manually: GitHub -> Actions -> "Build wildbg engine for Android" -> Run workflow.
+# Result: artifact "libwildbg-arm64-v8a" containing libwildbg.so
+# Put it in app/src/main/jniLibs/arm64-v8a/libwildbg.so
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get wildbg source (MIT / Apache-2.0)
+        uses: actions/checkout@v4
+        with:
+          repository: carsten-wenderdel/wildbg
+          ref: d000b0e3c9b143640636882a657f27e67c89361f
+          path: wildbg
+
+      - name: Install Rust with Android target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk
+
+      - name: Build UBGI engine for arm64-v8a
+        working-directory: wildbg
+        env:
+          CARGO_PROFILE_RELEASE_STRIP: "true"
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          cargo ndk -t arm64-v8a --platform 24 build --release -p ubgi
+          mkdir -p ../out
+          cp target/aarch64-linux-android/release/wildbg ../out/libwildbg.so
+          cp LICENSE-MIT ../out/WILDBG-LICENSE-MIT.txt
+          ls -la ../out
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: libwildbg-arm64-v8a
+          path: out/
