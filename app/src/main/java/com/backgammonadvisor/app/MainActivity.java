@@ -63,6 +63,8 @@ public class MainActivity extends AppCompatActivity {
             {"newGame", "New game", "משחק חדש"},
             {"undo", "Undo", "בטל"},
             {"hintBtn", "Hint", "רמז"},
+            {"playBest", "Play best move", "שחק את המהלך הטוב ביותר"},
+            {"youPlayedBest", "You played the best move: %s", "שיחקת את המהלך הטוב ביותר: %s"},
             {"newGameStatus", "New game. Enter the opening roll, then tap who starts.", "משחק חדש. הזן את הטלת הפתיחה ובחר מי מתחיל."},
             {"iStart", "I start", "אני מתחיל"},
             {"engineStarts", "Engine starts", "המנוע מתחיל"},
@@ -83,8 +85,8 @@ public class MainActivity extends AppCompatActivity {
             {"engineWins", "The engine wins.", "המנוע ניצח."},
             {"engineWinsGammon", "The engine wins a gammon.", "המנוע ניצח בגמון."},
             {"hintText", "Hint: %s", "רמז: %s"},
-            {"playHelp", "You are white and move from 24 to 1. Tap a checker: yellow dots show where it can go. Tap OFF to bear off.",
-                    "אתה הלבן ונע מ-24 ל-1. הקש על אבן: נקודות צהובות מראות לאן היא יכולה לזוז. הקש OFF להוצאה מהלוח."},
+            {"playHelp", "You are white and move from 24 to 1. Two ways to play your roll: tap \"Play best move\" to let the engine move for you, or move yourself — tap a checker, yellow dots show where it can go (OFF to bear off). \"Hint\" only shows the best move.",
+                    "אתה הלבן ונע מ-24 ל-1. שתי דרכים לשחק את ההטלה: \"שחק את המהלך הטוב ביותר\" — המנוע מזיז בשבילך, או להזיז בעצמך — מקישים על אבן ונקודות צהובות מראות לאן היא יכולה לזוז (OFF להוצאה). \"רמז\" רק מראה את המהלך הטוב ביותר."},
             {"footer", "Engine: wildbg (MIT / Apache-2.0) · no doubling-cube advice",
                     "מנוע: wildbg (MIT / Apache-2.0) · ללא ייעוץ על קוביית ההכפלה"},
     };
@@ -126,6 +128,7 @@ public class MainActivity extends AppCompatActivity {
     private TextView statusView, playDiceView, playHelpView;
     private Button langButton, rollButton, bestButton, applyButton, startButton, clearButton;
     private Button moveButton, addWhiteButton, addBlackButton;
+    private Button playBestButton;
     private Button tabAnalyze, tabPlay, goButton, engineStartButton, randomButton, undoButton, hintButton, newGameButton;
     private Spinner pDie1, pDie2;
     private TextView playDiceLabel;
@@ -407,6 +410,10 @@ public class MainActivity extends AppCompatActivity {
         r1.addView(hintButton, weight1());
         playPanel.addView(r1);
 
+        playBestButton = new Button(this);
+        playBestButton.setOnClickListener(v -> playBestMove());
+        playPanel.addView(playBestButton);
+
         newGameButton = new Button(this);
         newGameButton.setOnClickListener(v -> newGame());
         playPanel.addView(newGameButton);
@@ -463,6 +470,7 @@ public class MainActivity extends AppCompatActivity {
         engineStartButton.setText(t("engineStarts"));
         undoButton.setText(t("undo"));
         hintButton.setText(t("hintBtn"));
+        playBestButton.setText(t("playBest"));
         newGameButton.setText(t("newGame"));
         playHelpView.setText(t("playHelp"));
         footerView.setText(t("footer"));
@@ -820,6 +828,50 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
+    /** Option 1 of the user's turn: let the engine play the best move for this roll. */
+    private void playBestMove() {
+        if (phase != P_MOVE) return;
+        undoTurn();
+        final Board pos = turnStart.copy();
+        final int d1 = pd1, d2 = pd2, id = gameId;
+        playBestButton.setEnabled(false);
+        hintButton.setEnabled(false);
+        executor.submit(() -> {
+            String m;
+            try {
+                m = engine.bestMove(PositionId.encode(pos), d1, d2);
+            } catch (Exception e) {
+                m = null;
+            }
+            final String move = m;
+            main.post(() -> {
+                updatePlayButtons();
+                if (id != gameId || phase != P_MOVE || !played.isEmpty() || !playing) return;
+                if (move == null) {
+                    Toast.makeText(this, String.format(t("engineErr"), "?"), Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                // Play it through the rules, step by step, so the move is always legal
+                List<int[]> steps = new ArrayList<>();
+                for (int[] s : Board.parseMove(move)) {
+                    List<int[]> path = Rules.findPath(legal, steps, s[0], s[1]);
+                    if (path == null) {
+                        Toast.makeText(this, t("illegal"), Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    steps.addAll(path);
+                }
+                for (int[] s : steps) Rules.applyStep(game, s[0], s[1]);
+                played.addAll(steps);
+                setPlaySelected(-1);
+                refresh();
+                boardView.setArrows(null);
+                Toast.makeText(this, String.format(t("youPlayedBest"), move), Toast.LENGTH_SHORT).show();
+                if (Rules.isComplete(legal, played)) finishYourTurn();
+            });
+        });
+    }
+
     private void finishYourTurn() {
         phase = P_ENGINE;
         boardView.setArrows(null);
@@ -934,5 +986,6 @@ public class MainActivity extends AppCompatActivity {
         randomButton.setEnabled(diceEntry);
         undoButton.setEnabled(phase == P_MOVE && !played.isEmpty());
         hintButton.setEnabled(phase == P_MOVE);
+        playBestButton.setEnabled(phase == P_MOVE);
     }
 }
