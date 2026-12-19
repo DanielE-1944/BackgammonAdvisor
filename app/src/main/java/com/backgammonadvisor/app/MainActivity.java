@@ -68,6 +68,7 @@ public class MainActivity extends AppCompatActivity {
             {"newGameStatus", "New game — tap 🎲 Roll: you and the engine each roll one die. The higher number starts.", "משחק חדש — הקש 🎲 הטל: אתה והמנוע מטילים קובייה אחת כל אחד. המספר הגבוה מתחיל."},
             {"openingTie", "Opening roll — you %d, engine %d. A tie — tap 🎲 Roll again.", "הטלת פתיחה — אתה %d, המנוע %d. תיקו — הקש 🎲 הטל שוב."},
             {"openingDice", "You %s   ·   Engine %s", "אתה %s   ·   המנוע %s"},
+            {"openingYouRolled", "You rolled %d. Now the engine rolls…", "הטלת %d. עכשיו המנוע מטיל…"},
             {"newGameStatusReal", "New game — enter the opening roll, then tap who starts.", "משחק חדש — הזן את הטלת הפתיחה ובחר מי מתחיל."},
             {"opening", "Opening roll — you %d, engine %d. %s", "הטלת פתיחה — אתה %d, המנוע %d. %s"},
             {"openYou", "You start.", "אתה מתחיל."},
@@ -712,28 +713,37 @@ public class MainActivity extends AppCompatActivity {
     /** 🎲 Roll: the app rolls the dice and the turn is played right away. */
     private void rollAndPlay() {
         if (phase == P_START) {
-            // Opening roll: one die each, shown on its own before the first move
+            // Opening roll, step 1: you roll one die
             final int w = random.nextInt(6) + 1;
-            final int b = random.nextInt(6) + 1;
-            playDiceView.setText(String.format(t("openingDice"), DIE_FACES[w], DIE_FACES[b]));
-            if (w == b) {
-                setStatus("openingTie", new Object[]{w, b}, "");
-                return; // still P_START: roll again
-            }
             final int id = gameId;
-            phase = P_ENGINE; // short pause, buttons locked
+            phase = P_ENGINE; // buttons locked while the engine rolls
             updatePlayButtons();
-            setStatus("opening", new Object[]{w, b, t(w > b ? "openYou" : "openEngine")}, "");
+            playDiceView.setText(String.format(t("openingDice"), DIE_FACES[w], "?"));
+            setStatus("openingYouRolled", new Object[]{w}, "");
+            // Step 2: a moment later the engine rolls its die
             main.postDelayed(() -> {
                 if (id != gameId) return;
-                if (w > b) {
-                    showDice(w, b);
-                    startYourTurn(w, b, String.format(t("opening"), w, b, t("openYou")));
-                } else {
-                    showDice(b, w);
-                    engineTurn(b, w);
+                final int b = random.nextInt(6) + 1;
+                playDiceView.setText(String.format(t("openingDice"), DIE_FACES[w], DIE_FACES[b]));
+                if (w == b) {
+                    phase = P_START;
+                    updatePlayButtons();
+                    setStatus("openingTie", new Object[]{w, b}, "");
+                    return; // roll again
                 }
-            }, 2000);
+                setStatus("opening", new Object[]{w, b, t(w > b ? "openYou" : "openEngine")}, "");
+                // Step 3: after a pause, the winner plays both numbers
+                main.postDelayed(() -> {
+                    if (id != gameId) return;
+                    if (w > b) {
+                        showDice(w, b);
+                        startYourTurn(w, b, String.format(t("opening"), w, b, t("openYou")));
+                    } else {
+                        showDice(b, w);
+                        engineTurn(b, w);
+                    }
+                }, 2000);
+            }, 1200);
             return;
         }
         if (phase != P_ROLL && phase != P_ENGINE_DICE) return;
