@@ -25,6 +25,7 @@ public class BoardView extends View {
 
     private Board board = new Board();
     private int[][] arrows = new int[0][];
+    private int selected = -1;
     private Listener listener;
 
     private final Paint frame = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -40,6 +41,7 @@ public class BoardView extends View {
     private final Paint countBlack = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint arrow = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint arrowHead = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint selRing = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     private float unit, lab, top, bottom, r;
     private final GestureDetector detector;
@@ -72,6 +74,8 @@ public class BoardView extends View {
         arrow.setStrokeCap(Paint.Cap.ROUND);
         arrowHead.setColor(Color.parseColor("#E6FFC107"));
         arrowHead.setStyle(Paint.Style.FILL);
+        selRing.setColor(Color.parseColor("#FFC107"));
+        selRing.setStyle(Paint.Style.STROKE);
 
         detector = new GestureDetector(context, new GestureDetector.SimpleOnGestureListener() {
             @Override
@@ -103,6 +107,12 @@ public class BoardView extends View {
         invalidate();
     }
 
+    /** Highlights the checker picked up in the editor (-1 = none). */
+    public void setSelected(int idx) {
+        selected = idx;
+        invalidate();
+    }
+
     public void setArrows(int[][] a) {
         arrows = a == null ? new int[0][] : a;
         invalidate();
@@ -128,6 +138,7 @@ public class BoardView extends View {
         countBlack.setTextSize(r * 0.95f);
         checkerEdge.setStrokeWidth(unit * 0.04f);
         arrow.setStrokeWidth(unit * 0.16f);
+        selRing.setStrokeWidth(unit * 0.12f);
     }
 
     private static int colOf(int p) {
@@ -162,7 +173,8 @@ public class BoardView extends View {
 
     private int hitTest(float x, float y) {
         int col = (int) (x / unit);
-        if (col < 0 || col > 12) return -1;
+        if (col == 13) return Board.OFF;
+        if (col < 0 || col > 13) return -1;
         boolean upper = y < (top + bottom) / 2f;
         if (col == 6) return upper ? Board.MY_BAR : Board.OPP_BAR;
         if (upper) return col < 6 ? 13 + col : 12 + col;
@@ -227,6 +239,12 @@ public class BoardView extends View {
         if (myOff > 0) {
             drawChecker(c, colX(13), bottom - r * 1.5f, true);
             drawCount(c, colX(13), bottom - r * 1.5f, myOff, true);
+        }
+
+        if (selected >= 0 && selected <= 25 && board.pips[selected] != 0) {
+            int n = Math.abs(board.pips[selected]);
+            float[] pos = checkerPos(selected, n - 1);
+            c.drawCircle(pos[0], pos[1], r + unit * 0.08f, selRing);
         }
 
         drawArrows(c, mid);

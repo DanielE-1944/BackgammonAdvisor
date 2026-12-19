@@ -11,6 +11,12 @@ public class Board {
     public static final int MY_BAR = 25;
     public static final int OPP_BAR = 0;
     public static final int MAX = 15;
+    /** Not an array index: the borne-off tray, used as a move target in the editor. */
+    public static final int OFF = 26;
+
+    public static final int MOVE_OK = 0;
+    public static final int MOVE_INVALID = 1;
+    public static final int MOVE_BLOCKED = 2;
 
     public final int[] pips = new int[26];
 
@@ -95,6 +101,33 @@ public class Board {
         if (pips[idx] > 0) pips[idx]--;
         else pips[idx]++;
         return true;
+    }
+
+    /**
+     * Editor move: takes one checker from 'from' (either side) and puts it on 'to'.
+     * Landing on a single opposing checker hits it (it goes to its bar);
+     * a point with 2+ opposing checkers is blocked. 'to' may be OFF to bear the checker off.
+     */
+    public int moveChecker(int from, int to) {
+        if (from < 0 || from > 25 || pips[from] == 0 || from == to) return MOVE_INVALID;
+        int sign = pips[from] > 0 ? 1 : -1;
+        if (to == OFF) {
+            pips[from] -= sign;
+            return MOVE_OK;
+        }
+        if (to < 0 || to > 25) return MOVE_INVALID;
+        if (sign > 0 && to == OPP_BAR) return MOVE_INVALID;
+        if (sign < 0 && to == MY_BAR) return MOVE_INVALID;
+        int target = pips[to];
+        if (target * sign < 0) {
+            if (Math.abs(target) >= 2) return MOVE_BLOCKED;
+            pips[to] = 0;
+            if (sign > 0) pips[OPP_BAR]--; // hit a black checker
+            else pips[MY_BAR]++;           // hit a white checker
+        }
+        pips[from] -= sign;
+        pips[to] += sign;
+        return MOVE_OK;
     }
 
     /**

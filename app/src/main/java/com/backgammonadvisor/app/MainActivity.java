@@ -13,8 +13,6 @@ import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.LinearLayout;
-import android.widget.RadioButton;
-import android.widget.RadioGroup;
 import android.widget.ScrollView;
 import android.widget.Spinner;
 import android.widget.TextView;
@@ -35,10 +33,12 @@ public class MainActivity extends AppCompatActivity {
             // key, English, Hebrew
             {"title", "Backgammon Advisor", "יועץ שש-בש"},
             {"lang", "עברית", "English"},
-            {"you", "White (you)", "לבן (אתה)"},
-            {"opp", "Black (opponent)", "שחור (יריב)"},
-            {"hint", "Tap a point to add a checker of the chosen color, long-press to remove one. You move from 24 to 1 (your home is bottom right).",
-                    "הקש על נקודה כדי להוסיף אבן בצבע שנבחר, לחיצה ארוכה מסירה אבן. אתה נע מ-24 ל-1 (הבית שלך למטה מימין)."},
+            {"move", "Move", "הזזה"},
+            {"addWhite", "+ White", "+ לבן"},
+            {"addBlack", "+ Black", "+ שחור"},
+            {"hint", "Move: tap a checker (white or black), then tap where it goes — tap OFF to bear it off. + White / + Black: tap a point to add a checker. Long-press removes a checker. You (white) move from 24 to 1, home bottom right.",
+                    "הזזה: מקישים על אבן (לבנה או שחורה) ואז על המקום שאליו היא זזה — OFF להוצאה מהלוח. ‎+ לבן / + שחור: מקישים על נקודה כדי להוסיף אבן. לחיצה ארוכה מסירה אבן. אתה (לבן) נע מ-24 ל-1, הבית שלך למטה מימין."},
+            {"blocked", "That point is blocked (2+ opposing checkers).", "הנקודה חסומה (2 אבנים או יותר של היריב)."},
             {"dice", "Your dice:", "הקוביות שלך:"},
             {"roll", "Roll", "הטל"},
             {"best", "Best move", "המהלך הטוב ביותר"},
@@ -60,6 +60,9 @@ public class MainActivity extends AppCompatActivity {
     private boolean hebrew;
     private Board board = Board.start();
     private String lastMove;
+    private static final int MODE_MOVE = 0, MODE_ADD_WHITE = 1, MODE_ADD_BLACK = 2;
+    private int mode = MODE_MOVE;
+    private int selected = -1;
 
     private Engine engine;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
@@ -70,7 +73,7 @@ public class MainActivity extends AppCompatActivity {
     private BoardView boardView;
     private TextView titleView, pipsView, hintView, diceLabel, resultView, footerView;
     private Button langButton, rollButton, bestButton, applyButton, startButton, clearButton;
-    private RadioButton youRadio, oppRadio;
+    private Button moveButton, addWhiteButton, addBlackButton;
     private Spinner die1, die2;
 
     @Override
@@ -159,7 +162,12 @@ public class MainActivity extends AppCompatActivity {
         boardView.setListener(new BoardView.Listener() {
             @Override
             public void onPointTap(int idx) {
-                boolean mine = youRadio.isChecked();
+                if (mode == MODE_MOVE) {
+                    handleMoveTap(idx);
+                    return;
+                }
+                if (idx == Board.OFF) return;
+                boolean mine = mode == MODE_ADD_WHITE;
                 if (!board.add(idx, mine)) {
                     if ((mine && board.myCount() >= Board.MAX) || (!mine && board.oppCount() >= Board.MAX)) {
                         Toast.makeText(MainActivity.this, t("full"), Toast.LENGTH_SHORT).show();
@@ -171,6 +179,8 @@ public class MainActivity extends AppCompatActivity {
 
             @Override
             public void onPointLongPress(int idx) {
+                if (idx == Board.OFF) return;
+                setSelected(-1);
                 if (board.remove(idx)) positionChanged();
             }
         });
@@ -181,17 +191,18 @@ public class MainActivity extends AppCompatActivity {
         pipsView.setPadding(0, dp(6), 0, dp(6));
         root.addView(pipsView);
 
-        // Edit color
-        RadioGroup group = new RadioGroup(this);
-        group.setOrientation(RadioGroup.HORIZONTAL);
-        youRadio = new RadioButton(this);
-        youRadio.setId(View.generateViewId());
-        oppRadio = new RadioButton(this);
-        oppRadio.setId(View.generateViewId());
-        group.addView(youRadio);
-        group.addView(oppRadio);
-        youRadio.setChecked(true);
-        root.addView(group);
+        // Edit mode: move checkers, or add white / black checkers
+        LinearLayout modeRow = row();
+        moveButton = new Button(this);
+        addWhiteButton = new Button(this);
+        addBlackButton = new Button(this);
+        moveButton.setOnClickListener(v -> setMode(MODE_MOVE));
+        addWhiteButton.setOnClickListener(v -> setMode(MODE_ADD_WHITE));
+        addBlackButton.setOnClickListener(v -> setMode(MODE_ADD_BLACK));
+        modeRow.addView(moveButton, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        modeRow.addView(addWhiteButton, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        modeRow.addView(addBlackButton, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        root.addView(modeRow);
 
         hintView = new TextView(this);
         hintView.setTextSize(13);
@@ -238,11 +249,13 @@ public class MainActivity extends AppCompatActivity {
         startButton = new Button(this);
         startButton.setOnClickListener(v -> {
             board = Board.start();
+            setSelected(-1);
             positionChanged();
         });
         clearButton = new Button(this);
         clearButton.setOnClickListener(v -> {
             board = new Board();
+            setSelected(-1);
             positionChanged();
         });
         setupRow.addView(startButton, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
@@ -297,8 +310,7 @@ public class MainActivity extends AppCompatActivity {
         boardView.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         titleView.setText(t("title"));
         langButton.setText(t("lang"));
-        youRadio.setText(t("you"));
-        oppRadio.setText(t("opp"));
+        updateModeButtons();
         hintView.setText(t("hint"));
         diceLabel.setText(t("dice"));
         rollButton.setText(t("roll"));
@@ -308,6 +320,52 @@ public class MainActivity extends AppCompatActivity {
         clearButton.setText(t("clear"));
         footerView.setText(t("footer"));
         setTitle(t("title"));
+    }
+
+    private void setMode(int m) {
+        mode = m;
+        setSelected(-1);
+        updateModeButtons();
+    }
+
+    private void updateModeButtons() {
+        styleMode(moveButton, t("move"), mode == MODE_MOVE);
+        styleMode(addWhiteButton, t("addWhite"), mode == MODE_ADD_WHITE);
+        styleMode(addBlackButton, t("addBlack"), mode == MODE_ADD_BLACK);
+    }
+
+    private void styleMode(Button b, String label, boolean active) {
+        b.setText(active ? "\u2714 " + label : label);
+        b.setAlpha(active ? 1f : 0.55f);
+        b.setTypeface(active ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+    }
+
+    private void setSelected(int idx) {
+        selected = idx;
+        if (boardView != null) boardView.setSelected(idx);
+    }
+
+    /** Move mode: first tap picks up a checker, second tap puts it down. */
+    private void handleMoveTap(int idx) {
+        if (selected < 0) {
+            if (idx >= 0 && idx <= 25 && board.pips[idx] != 0) setSelected(idx);
+            return;
+        }
+        if (idx == selected) {
+            setSelected(-1);
+            return;
+        }
+        int res = board.moveChecker(selected, idx);
+        if (res == Board.MOVE_BLOCKED) {
+            Toast.makeText(this, t("blocked"), Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (res == Board.MOVE_OK) {
+            setSelected(-1);
+            positionChanged();
+        } else if (idx >= 0 && idx <= 25 && board.pips[idx] != 0) {
+            setSelected(idx); // tapped another checker: pick that one up instead
+        }
     }
 
     private void positionChanged() {
@@ -384,6 +442,7 @@ public class MainActivity extends AppCompatActivity {
             Toast.makeText(this, t("noMove"), Toast.LENGTH_SHORT).show();
             return;
         }
+        setSelected(-1);
         board.applyMove(lastMove);
         positionChanged();
     }
