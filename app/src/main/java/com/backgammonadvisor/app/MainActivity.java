@@ -65,7 +65,8 @@ public class MainActivity extends AppCompatActivity {
             {"hintBtn", "Hint", "רמז"},
             {"playBest", "Play best move", "שחק את המהלך הטוב ביותר"},
             {"youPlayedBest", "You played the best move: %s", "שיחקת את המהלך הטוב ביותר: %s"},
-            {"newGameStatus", "New game — tap 🎲 Roll for the opening roll (or enter real dice and tap who starts).", "משחק חדש — הקש 🎲 הטל להטלת הפתיחה (או הזן קוביות אמיתיות ובחר מי מתחיל)."},
+            {"newGameStatus", "New game — tap 🎲 Roll for the opening roll.", "משחק חדש — הקש 🎲 הטל להטלת הפתיחה."},
+            {"newGameStatusReal", "New game — enter the opening roll, then tap who starts.", "משחק חדש — הזן את הטלת הפתיחה ובחר מי מתחיל."},
             {"opening", "Opening roll — you %d, engine %d. %s", "הטלת פתיחה — אתה %d, המנוע %d. %s"},
             {"openYou", "You start.", "אתה מתחיל."},
             {"openEngine", "The engine starts.", "המנוע מתחיל."},
@@ -73,14 +74,18 @@ public class MainActivity extends AppCompatActivity {
             {"engineStarts", "Engine starts", "המנוע מתחיל"},
             {"playMyRoll", "Play my roll", "שחק את ההטלה שלי"},
             {"enginePlays", "Engine plays this roll", "המנוע משחק את ההטלה"},
-            {"enterEngineDice", "Engine's turn — tap 🎲 Roll (or enter real dice and tap \"Engine plays this roll\").", "תור המנוע — הקש 🎲 הטל (או הזן קוביות אמיתיות והקש \"המנוע משחק את ההטלה\")."},
+            {"enterEngineDice", "Engine's turn — tap 🎲 Roll.", "תור המנוע — הקש 🎲 הטל."},
+            {"enterEngineDiceReal", "Engine's turn — enter its dice and tap \"Engine plays this roll\".", "תור המנוע — הזן את הקוביות שלו והקש \"המנוע משחק את ההטלה\"."},
             {"randomRoll", "🎲 Roll", "🎲 הטל"},
+            {"realDiceOff", "Real dice: off", "קוביות אמיתיות: כבוי"},
+            {"realDiceOn", "Real dice: on", "קוביות אמיתיות: פעיל"},
             {"yourMove", "Your move: %d-%d. Tap a checker, then where it goes.", "התור שלך: %d-%d. מקישים על אבן ואז על היעד."},
             {"youPass", "No legal move with %d-%d — you pass.", "אין מהלך חוקי עם %d-%d — אתה מוותר על התור."},
             {"engineThinking", "Engine rolled %d-%d… thinking", "המנוע הטיל %d-%d… חושב"},
             {"enginePlayed", "Engine rolled %d-%d and played %s.", "המנוע הטיל %d-%d ושיחק %s."},
             {"enginePassed", "Engine rolled %d-%d and cannot move.", "המנוע הטיל %d-%d ואין לו מהלך."},
-            {"tapRoll", "Your turn — tap 🎲 Roll (or enter real dice and tap \"Play my roll\").", "תורך — הקש 🎲 הטל (או הזן קוביות אמיתיות והקש \"שחק את ההטלה שלי\")."},
+            {"tapRoll", "Your turn — tap 🎲 Roll.", "תורך — הקש 🎲 הטל."},
+            {"tapRollReal", "Your turn — enter your dice and tap \"Play my roll\".", "תורך — הזן את הקוביות שלך והקש \"שחק את ההטלה שלי\"."},
             {"cantMove", "That checker can't move with these dice.", "האבן הזו לא יכולה לזוז עם הקוביות האלה."},
             {"illegal", "Not a legal move for your dice.", "זה לא מהלך חוקי לקוביות שלך."},
             {"youWin", "You win! 🎉", "ניצחת! 🎉"},
@@ -135,6 +140,9 @@ public class MainActivity extends AppCompatActivity {
     private Button tabAnalyze, tabPlay, goButton, engineStartButton, randomButton, undoButton, hintButton, newGameButton;
     private Spinner pDie1, pDie2;
     private TextView playDiceLabel;
+    private LinearLayout realDiceRow, realDiceButtons;
+    private Button realDiceButton;
+    private boolean realDice = false;
     private Spinner die1, die2;
 
     @Override
@@ -144,6 +152,7 @@ public class MainActivity extends AppCompatActivity {
         setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
         SharedPreferences prefs = getPreferences(MODE_PRIVATE);
         hebrew = prefs.getBoolean("hebrew", false);
+        realDice = prefs.getBoolean("realDice", false);
         if (savedInstanceState != null) {
             int[] saved = savedInstanceState.getIntArray("pips");
             if (saved != null && saved.length == 26) {
@@ -376,21 +385,25 @@ public class MainActivity extends AppCompatActivity {
         statusView.setPadding(0, dp(4), 0, dp(8));
         playPanel.addView(statusView);
 
-        // Dice entry (you roll real dice for both sides)
-        LinearLayout diceRow = row();
+        // The app rolls: one big button
+        randomButton = new Button(this);
+        randomButton.setTextSize(20);
+        randomButton.setOnClickListener(v -> rollAndPlay());
+        playPanel.addView(randomButton);
+
+        // Optional: real dice entered by hand (hidden unless "Real dice" is on)
+        realDiceRow = row();
         playDiceLabel = new TextView(this);
         playDiceLabel.setTextSize(16);
-        diceRow.addView(playDiceLabel);
+        realDiceRow.addView(playDiceLabel);
         pDie1 = diceSpinner();
         pDie2 = diceSpinner();
-        diceRow.addView(pDie1);
-        diceRow.addView(pDie2);
-        randomButton = new Button(this);
-        randomButton.setOnClickListener(v -> rollAndPlay());
-        diceRow.addView(randomButton);
-        playPanel.addView(diceRow);
+        realDiceRow.addView(pDie1);
+        realDiceRow.addView(pDie2);
+        playPanel.addView(realDiceRow);
 
         LinearLayout r0 = row();
+        realDiceButtons = r0;
         goButton = new Button(this);
         goButton.setOnClickListener(v -> onGo());
         engineStartButton = new Button(this);
@@ -417,6 +430,15 @@ public class MainActivity extends AppCompatActivity {
         newGameButton = new Button(this);
         newGameButton.setOnClickListener(v -> newGame());
         playPanel.addView(newGameButton);
+
+        realDiceButton = new Button(this);
+        realDiceButton.setOnClickListener(v -> {
+            realDice = !realDice;
+            getPreferences(MODE_PRIVATE).edit().putBoolean("realDice", realDice).apply();
+            updatePlayButtons();
+            renderStatus();
+        });
+        playPanel.addView(realDiceButton);
 
         playHelpView = new TextView(this);
         playHelpView.setTextSize(13);
@@ -680,7 +702,7 @@ public class MainActivity extends AppCompatActivity {
         refresh();
         phase = P_START;
         playDiceView.setText("🎲");
-        setStatus("newGameStatus", new Object[0], "");
+        setStatus(realDice ? "newGameStatusReal" : "newGameStatus", new Object[0], "");
         updatePlayButtons();
     }
 
@@ -740,7 +762,7 @@ public class MainActivity extends AppCompatActivity {
         if (legal.isEmpty()) {
             phase = P_ENGINE_DICE;
             setStatus("youPass", new Object[]{d1, d2}, prefix);
-            statusExtra = "enterEngineDice";
+            statusExtra = realDice ? "enterEngineDiceReal" : "enterEngineDice";
             renderStatus();
             updatePlayButtons();
             return;
@@ -916,7 +938,7 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
         phase = P_ENGINE_DICE;
-        setStatus("enterEngineDice", new Object[0], "");
+        setStatus(realDice ? "enterEngineDiceReal" : "enterEngineDice", new Object[0], "");
         updatePlayButtons();
     }
 
@@ -964,7 +986,7 @@ public class MainActivity extends AppCompatActivity {
                     return;
                 }
                 phase = P_ROLL;
-                statusExtra = "tapRoll";
+                statusExtra = realDice ? "tapRollReal" : "tapRoll";
                 renderStatus();
                 updatePlayButtons();
             });
@@ -1011,6 +1033,10 @@ public class MainActivity extends AppCompatActivity {
 
     private void updatePlayButtons() {
         boolean diceEntry = phase == P_START || phase == P_ROLL || phase == P_ENGINE_DICE;
+        realDiceButton.setText(t(realDice ? "realDiceOn" : "realDiceOff"));
+        randomButton.setVisibility(realDice ? View.GONE : View.VISIBLE);
+        realDiceRow.setVisibility(realDice ? View.VISIBLE : View.GONE);
+        realDiceButtons.setVisibility(realDice ? View.VISIBLE : View.GONE);
         goButton.setVisibility(diceEntry ? View.VISIBLE : View.GONE);
         engineStartButton.setVisibility(phase == P_START ? View.VISIBLE : View.GONE);
         if (phase == P_START) goButton.setText(t("iStart"));
