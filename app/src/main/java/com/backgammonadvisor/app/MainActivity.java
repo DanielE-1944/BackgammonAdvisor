@@ -697,6 +697,7 @@ public class MainActivity extends AppCompatActivity {
     private void newGame() {
         gameId++;
         game = Board.start();
+        phase = P_START;
         setPlaySelected(-1);
         boardView.setArrows(null);
         refresh();
@@ -768,6 +769,7 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
         phase = P_MOVE;
+        setPlaySelected(-1); // shows which checkers can move
         setStatus("yourMove", new Object[]{d1, d2}, prefix);
         updatePlayButtons();
     }
@@ -840,12 +842,24 @@ public class MainActivity extends AppCompatActivity {
         boardView.setSelected(idx);
         if (idx < 0) {
             boardView.setTargets(null);
+            boardView.setMovable(phase == P_MOVE ? movableFroms() : null);
             return;
         }
+        boardView.setMovable(null);
         List<Integer> tg = targetsFrom(idx);
         int[] arr = new int[tg.size()];
         for (int i = 0; i < arr.length; i++) arr[i] = tg.get(i) == 0 ? Board.OFF : tg.get(i);
         boardView.setTargets(arr);
+    }
+
+    /** Points holding a checker that can make the next legal step. */
+    private int[] movableFroms() {
+        List<int[]> next = Rules.nextSteps(legal, played);
+        List<Integer> froms = new ArrayList<>();
+        for (int[] s : next) if (!froms.contains(s[0])) froms.add(s[0]);
+        int[] arr = new int[froms.size()];
+        for (int i = 0; i < arr.length; i++) arr[i] = froms.get(i);
+        return arr;
     }
 
     private void undoTurn() {
@@ -931,6 +945,7 @@ public class MainActivity extends AppCompatActivity {
 
     private void finishYourTurn() {
         phase = P_ENGINE;
+        setPlaySelected(-1);
         boardView.setArrows(null);
         updatePlayButtons();
         if (game.myCount() == 0) {
