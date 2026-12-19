@@ -65,19 +65,22 @@ public class MainActivity extends AppCompatActivity {
             {"hintBtn", "Hint", "רמז"},
             {"playBest", "Play best move", "שחק את המהלך הטוב ביותר"},
             {"youPlayedBest", "You played the best move: %s", "שיחקת את המהלך הטוב ביותר: %s"},
-            {"newGameStatus", "New game. Enter the opening roll, then tap who starts.", "משחק חדש. הזן את הטלת הפתיחה ובחר מי מתחיל."},
+            {"newGameStatus", "New game — tap 🎲 Roll for the opening roll (or enter real dice and tap who starts).", "משחק חדש — הקש 🎲 הטל להטלת הפתיחה (או הזן קוביות אמיתיות ובחר מי מתחיל)."},
+            {"opening", "Opening roll — you %d, engine %d. %s", "הטלת פתיחה — אתה %d, המנוע %d. %s"},
+            {"openYou", "You start.", "אתה מתחיל."},
+            {"openEngine", "The engine starts.", "המנוע מתחיל."},
             {"iStart", "I start", "אני מתחיל"},
             {"engineStarts", "Engine starts", "המנוע מתחיל"},
             {"playMyRoll", "Play my roll", "שחק את ההטלה שלי"},
             {"enginePlays", "Engine plays this roll", "המנוע משחק את ההטלה"},
-            {"enterEngineDice", "Engine's turn — enter its dice and tap \"Engine plays this roll\".", "תור המנוע — הזן את הקוביות שלו והקש \"המנוע משחק את ההטלה\"."},
-            {"randomRoll", "🎲 Random", "🎲 אקראי"},
+            {"enterEngineDice", "Engine's turn — tap 🎲 Roll (or enter real dice and tap \"Engine plays this roll\").", "תור המנוע — הקש 🎲 הטל (או הזן קוביות אמיתיות והקש \"המנוע משחק את ההטלה\")."},
+            {"randomRoll", "🎲 Roll", "🎲 הטל"},
             {"yourMove", "Your move: %d-%d. Tap a checker, then where it goes.", "התור שלך: %d-%d. מקישים על אבן ואז על היעד."},
             {"youPass", "No legal move with %d-%d — you pass.", "אין מהלך חוקי עם %d-%d — אתה מוותר על התור."},
             {"engineThinking", "Engine rolled %d-%d… thinking", "המנוע הטיל %d-%d… חושב"},
             {"enginePlayed", "Engine rolled %d-%d and played %s.", "המנוע הטיל %d-%d ושיחק %s."},
             {"enginePassed", "Engine rolled %d-%d and cannot move.", "המנוע הטיל %d-%d ואין לו מהלך."},
-            {"tapRoll", "Your turn — enter your dice and tap \"Play my roll\".", "תורך — הזן את הקוביות שלך והקש \"שחק את ההטלה שלי\"."},
+            {"tapRoll", "Your turn — tap 🎲 Roll (or enter real dice and tap \"Play my roll\").", "תורך — הקש 🎲 הטל (או הזן קוביות אמיתיות והקש \"שחק את ההטלה שלי\")."},
             {"cantMove", "That checker can't move with these dice.", "האבן הזו לא יכולה לזוז עם הקוביות האלה."},
             {"illegal", "Not a legal move for your dice.", "זה לא מהלך חוקי לקוביות שלך."},
             {"youWin", "You win! 🎉", "ניצחת! 🎉"},
@@ -383,10 +386,7 @@ public class MainActivity extends AppCompatActivity {
         diceRow.addView(pDie1);
         diceRow.addView(pDie2);
         randomButton = new Button(this);
-        randomButton.setOnClickListener(v -> {
-            pDie1.setSelection(random.nextInt(6));
-            pDie2.setSelection(random.nextInt(6));
-        });
+        randomButton.setOnClickListener(v -> rollAndPlay());
         diceRow.addView(randomButton);
         playPanel.addView(diceRow);
 
@@ -682,6 +682,41 @@ public class MainActivity extends AppCompatActivity {
         playDiceView.setText("🎲");
         setStatus("newGameStatus", new Object[0], "");
         updatePlayButtons();
+    }
+
+    /** 🎲 Roll: the app rolls the dice and the turn is played right away. */
+    private void rollAndPlay() {
+        if (phase == P_START) {
+            int w, b;
+            do {
+                w = random.nextInt(6) + 1;
+                b = random.nextInt(6) + 1;
+            } while (w == b);
+            showDice(w, b);
+            if (w > b) {
+                startYourTurn(w, b, String.format(t("opening"), w, b, t("openYou")));
+            } else {
+                final int fw = w, fb = b, id = gameId;
+                setStatus("opening", new Object[]{w, b, t("openEngine")}, "");
+                phase = P_ENGINE;
+                updatePlayButtons();
+                main.postDelayed(() -> {
+                    if (id == gameId) engineTurn(fb, fw);
+                }, 1200);
+            }
+            return;
+        }
+        if (phase != P_ROLL && phase != P_ENGINE_DICE) return;
+        int d1 = random.nextInt(6) + 1, d2 = random.nextInt(6) + 1;
+        showDice(d1, d2);
+        if (phase == P_ROLL) startYourTurn(d1, d2, "");
+        else engineTurn(d1, d2);
+    }
+
+    /** Puts the rolled numbers into the dice pickers, so the screen shows what was rolled. */
+    private void showDice(int d1, int d2) {
+        pDie1.setSelection(d1 - 1);
+        pDie2.setSelection(d2 - 1);
     }
 
     /** The main button: "I start" / "Play my roll" / "Engine plays this roll", depending on the phase. */
