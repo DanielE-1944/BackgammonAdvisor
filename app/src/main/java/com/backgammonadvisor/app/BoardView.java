@@ -26,9 +26,6 @@ public class BoardView extends View {
     private Board board = new Board();
     private int[][] arrows = new int[0][];
     private int selected = -1;
-    private boolean arrowsAfterOpponent = false;
-    private int[] targets = new int[0];
-    private int[] movable = new int[0];
     private Listener listener;
 
     private final Paint frame = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -45,7 +42,6 @@ public class BoardView extends View {
     private final Paint arrow = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint arrowHead = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint selRing = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint movableRing = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     private float unit, lab, top, bottom, r;
     private final GestureDetector detector;
@@ -80,8 +76,6 @@ public class BoardView extends View {
         arrowHead.setStyle(Paint.Style.FILL);
         selRing.setColor(Color.parseColor("#FFC107"));
         selRing.setStyle(Paint.Style.STROKE);
-        movableRing.setColor(Color.parseColor("#B3FFC107"));
-        movableRing.setStyle(Paint.Style.STROKE);
 
         detector = new GestureDetector(context, new GestureDetector.SimpleOnGestureListener() {
             @Override
@@ -121,29 +115,6 @@ public class BoardView extends View {
 
     public void setArrows(int[][] a) {
         arrows = a == null ? new int[0][] : a;
-        arrowsAfterOpponent = false;
-        invalidate();
-    }
-
-    /**
-     * Shows a move the opponent (black) has just played, drawn on the board after the move.
-     * Steps use black's own numbering: from 25 = black's bar, to 0 = borne off.
-     */
-    public void setOpponentArrows(int[][] a) {
-        arrows = a == null ? new int[0][] : a;
-        arrowsAfterOpponent = true;
-        invalidate();
-    }
-
-    /** Marks the checkers that can move this turn (thin yellow rings). */
-    public void setMovable(int[] m) {
-        movable = m == null ? new int[0] : m;
-        invalidate();
-    }
-
-    /** Marks the points where the selected checker can go (index 0..24, or Board.OFF). */
-    public void setTargets(int[] t) {
-        targets = t == null ? new int[0] : t;
         invalidate();
     }
 
@@ -168,7 +139,6 @@ public class BoardView extends View {
         checkerEdge.setStrokeWidth(unit * 0.04f);
         arrow.setStrokeWidth(unit * 0.16f);
         selRing.setStrokeWidth(unit * 0.12f);
-        movableRing.setStrokeWidth(unit * 0.07f);
     }
 
     private static int colOf(int p) {
@@ -271,23 +241,6 @@ public class BoardView extends View {
             drawCount(c, colX(13), bottom - r * 1.5f, myOff, true);
         }
 
-        for (int mIdx : movable) {
-            if (mIdx < 0 || mIdx > 25 || board.pips[mIdx] == 0) continue;
-            float[] pos = checkerPos(mIdx, Math.abs(board.pips[mIdx]) - 1);
-            c.drawCircle(pos[0], pos[1], r + unit * 0.06f, movableRing);
-        }
-
-        for (int tIdx : targets) {
-            float[] pos;
-            if (tIdx == Board.OFF || tIdx == 0) {
-                pos = new float[]{colX(13), bottom - r * 1.5f};
-            } else {
-                int n = board.pips[tIdx] > 0 ? board.pips[tIdx] : 0;
-                pos = checkerPos(tIdx, n);
-            }
-            c.drawCircle(pos[0], pos[1], r * 0.42f, arrowHead);
-        }
-
         if (selected >= 0 && selected <= 25 && board.pips[selected] != 0) {
             int n = Math.abs(board.pips[selected]);
             float[] pos = checkerPos(selected, n - 1);
@@ -310,22 +263,6 @@ public class BoardView extends View {
 
     private void drawArrows(Canvas c, float mid) {
         if (arrows.length == 0) return;
-        if (arrowsAfterOpponent) {
-            for (int[] step : arrows) {
-                int from = step[0] == 25 ? Board.OPP_BAR : 25 - step[0];
-                int fromCount = Math.abs(board.pips[from]);
-                float[] a = checkerPos(from, fromCount);
-                float[] b;
-                if (step[1] == 0) {
-                    b = new float[]{colX(13), top + r * 1.5f};
-                } else {
-                    int to = 25 - step[1];
-                    b = checkerPos(to, Math.max(0, Math.abs(board.pips[to]) - 1));
-                }
-                drawArrow(c, a[0], a[1], b[0], b[1]);
-            }
-            return;
-        }
         Board temp = board.copy();
         for (int[] step : arrows) {
             int from = step[0];
