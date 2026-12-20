@@ -23,6 +23,8 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Random;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -39,6 +41,10 @@ public class MainActivity extends AppCompatActivity {
             {"black", "Black", "שחור"},
             {"hint", "Choose the color to play (White or Black). Move off: Roll, Best move and Apply move play that color with the engine. Move on: move checkers of that color by hand — tap a checker, then where it goes (OFF to bear off). White moves from 24 to 1, black from 1 to 24.",
                     "בחר את הצבע שמשחק (לבן או שחור). הזזה כבויה: \"הטל\", \"המהלך הטוב ביותר\" ו\"בצע מהלך\" משחקים את הצבע הזה עם המנוע. הזזה פעילה: מזיזים אבנים בצבע הזה ביד — מקישים על אבן ואז על היעד (OFF להוצאה). הלבן נע מ-24 ל-1, השחור מ-1 ל-24."},
+            {"cantMove", "That checker can't move with these dice.", "האבן הזו לא יכולה לזוז עם הקוביות האלה."},
+            {"illegal", "Not a legal move for these dice.", "זה לא מהלך חוקי לקוביות האלה."},
+            {"noLegalPass", "No legal move for %s with %d-%d — the turn passes to %s.", "אין מהלך חוקי ל%s עם %d-%d — התור עובר ל%s."},
+            {"turnDone", "%s played %d-%d. Now %s's turn — roll the dice.", "%s שיחק %d-%d. עכשיו תור ה%s — הטל את הקוביות."},
             {"resultColor", "Best move for %s: %s", "המהלך הטוב ביותר ל%s: %s"},
             {"noColor", "Place at least one %s checker.", "צריך לפחות אבן אחת בצבע %s."},
             {"turnMoveOn", "Turn Move on to move checkers by hand.", "הפעל הזזה כדי להזיז אבנים ביד."},
@@ -65,6 +71,12 @@ public class MainActivity extends AppCompatActivity {
     private Board board = Board.start();
     private String lastMove;
     private boolean lastMoveBlack = false;
+
+    // A hand-played turn (Move on): limited to the dice, then the turn passes to the other color
+    private Board handTurnStart = null;
+    private List<List<int[]>> handLegal = new ArrayList<>();
+    private final List<int[]> handPlayed = new ArrayList<>();
+    private int handD1, handD2;
     private boolean moveOn = false;     // hand moves allowed only when on
     private boolean moveWhite = true;   // which color is moved by hand
     private int selected = -1;
@@ -192,17 +204,20 @@ public class MainActivity extends AppCompatActivity {
         whiteButton = new Button(this);
         blackButton = new Button(this);
         moveButton.setOnClickListener(v -> {
+            cancelHandTurn();
             moveOn = !moveOn;
             setSelected(-1);
             updateModeButtons();
         });
         whiteButton.setOnClickListener(v -> {
+            cancelHandTurn();
             moveWhite = true;
             setSelected(-1);
             clearResult();
             updateModeButtons();
         });
         blackButton.setOnClickListener(v -> {
+            cancelHandTurn();
             moveWhite = false;
             setSelected(-1);
             clearResult();
@@ -257,6 +272,8 @@ public class MainActivity extends AppCompatActivity {
         LinearLayout setupRow = row();
         startButton = new Button(this);
         startButton.setOnClickListener(v -> {
+            handTurnStart = null;
+            handPlayed.clear();
             board = Board.start();
             setSelected(-1);
             positionChanged();
@@ -297,6 +314,9 @@ public class MainActivity extends AppCompatActivity {
         s.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                if (handTurnStart != null && (dieValue(die1) != handD1 || dieValue(die2) != handD2)) {
+                    cancelHandTurn();
+                }
                 clearResult();
             }
 
@@ -337,7 +357,16 @@ public class MainActivity extends AppCompatActivity {
 
     private void setSelected(int idx) {
         selected = idx;
-        if (boardView != null) boardView.setSelected(idx);
+        if (boardView == null) return;
+        boardView.setSelected(idx);
+        if (idx < 0 || handTurnStart == null) {
+            boardView.setTargets(null, false);
+            return;
+        }
+        List<Integer> tg = targetsFrom(toMover(idx));
+        int[] arr = new int[tg.size()];
+        for (int i = 0; i < arr.length; i++) arr[i] = fromMover(tg.get(i));
+        boardView.setTargets(arr, !moveWhite);
     }
 
     private boolean isChosenColor(int idx) {
@@ -345,13 +374,100 @@ public class MainActivity extends AppCompatActivity {
         return moveWhite ? board.pips[idx] > 0 : board.pips[idx] < 0;
     }
 
-    /** Move on: first tap picks up a checker of the chosen color, second tap puts it down. */
+    // ---- Hand-played turn, limited to the dice --------------------------------
+
+    /** Board index -> point number for the side to move (its own numbering: 25 = bar, 0 = off). */
+    private int toMover(int idx) {
+        if (idx == Board.OFF) return 0;
+        if (moveWhite) return idx;
+        return idx == Board.OPP_BAR ? 25 : 25 - idx;
+    }
+
+    private int fromMover(int p) {
+        if (p == 0) return Board.OFF;
+        if (moveWhite) return p;
+        return p == 25 ? Board.OPP_BAR : 25 - p;
+    }
+
+    private Board moverBoard() {
+        return moveWhite ? board.copy() : board.flipped();
+    }
+
+    private String colorName(boolean white) {
+        return t(white ? "white" : "black");
+    }
+
+    /** Starts a hand turn with the current dice. Returns false if the turn passed (no legal move). */
+    private boolean ensureHandTurn() {
+        if (handTurnStart != null) return true;
+        handD1 = dieValue(die1);
+        handD2 = dieValue(die2);
+        handTurnStart = board.copy();
+        handPlayed.clear();
+        handLegal = Rules.legalMoves(moverBoard(), handD1, handD2);
+        if (handLegal.isEmpty()) {
+            String msg = String.format(t("noLegalPass"), colorName(moveWhite), handD1, handD2, colorName(!moveWhite));
+            endHandTurn();
+            resultView.setText(msg);
+            return false;
+        }
+        return true;
+    }
+
+    /** Turn complete: the other color plays next. */
+    private void endHandTurn() {
+        handTurnStart = null;
+        handPlayed.clear();
+        moveWhite = !moveWhite;
+        setSelected(-1);
+        updateModeButtons();
+    }
+
+    /** Takes back a half-played hand turn (dice, color or Move changed in the middle). */
+    private void cancelHandTurn() {
+        if (handTurnStart != null && !handPlayed.isEmpty()) board = handTurnStart;
+        handTurnStart = null;
+        handPlayed.clear();
+        setSelected(-1);
+        if (boardView != null) refresh();
+    }
+
+    private List<Integer> targetsFrom(int from) {
+        List<Integer> res = new ArrayList<>();
+        for (List<int[]> m : handLegal) {
+            if (m.size() <= handPlayed.size()) continue;
+            boolean ok = true;
+            for (int i = 0; i < handPlayed.size(); i++) {
+                if (m.get(i)[0] != handPlayed.get(i)[0] || m.get(i)[1] != handPlayed.get(i)[1]) {
+                    ok = false;
+                    break;
+                }
+            }
+            if (!ok) continue;
+            int pos = from;
+            for (int k = handPlayed.size(); k < m.size(); k++) {
+                int[] st = m.get(k);
+                if (st[0] != pos) break;
+                pos = st[1];
+                if (!res.contains(pos)) res.add(pos);
+                if (pos == 0) break;
+            }
+        }
+        return res;
+    }
+
+    /** Move on: tap a checker of the chosen color, then where it goes — only legal moves for the dice. */
     private void handleMoveTap(int idx) {
         if (selected < 0) {
             if (isChosenColor(idx)) {
+                if (!ensureHandTurn()) return;
+                if (targetsFrom(toMover(idx)).isEmpty()) {
+                    Toast.makeText(this, t("cantMove"), Toast.LENGTH_SHORT).show();
+                    return;
+                }
                 setSelected(idx);
             } else if (idx >= 0 && idx <= 25 && board.pips[idx] != 0) {
-                Toast.makeText(this, String.format(t("wrongColor"), t(moveWhite ? "white" : "black")), Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, String.format(t("wrongColor"), colorName(moveWhite)), Toast.LENGTH_SHORT).show();
             }
             return;
         }
@@ -359,16 +475,25 @@ public class MainActivity extends AppCompatActivity {
             setSelected(-1);
             return;
         }
-        int res = board.moveChecker(selected, idx);
-        if (res == Board.MOVE_BLOCKED) {
-            Toast.makeText(this, t("blocked"), Toast.LENGTH_SHORT).show();
+        List<int[]> path = Rules.findPath(handLegal, handPlayed, toMover(selected), toMover(idx));
+        if (path == null) {
+            if (isChosenColor(idx) && !targetsFrom(toMover(idx)).isEmpty()) {
+                setSelected(idx); // pick up another checker instead
+            } else {
+                Toast.makeText(this, t("illegal"), Toast.LENGTH_SHORT).show();
+            }
             return;
         }
-        if (res == Board.MOVE_OK) {
-            setSelected(-1);
-            positionChanged();
-        } else if (isChosenColor(idx)) {
-            setSelected(idx); // tapped another checker of the same color: pick that one up instead
+        Board mb = moverBoard();
+        for (int[] st : path) Rules.applyStep(mb, st[0], st[1]);
+        board = moveWhite ? mb : mb.flipped();
+        handPlayed.addAll(path);
+        setSelected(-1);
+        positionChanged();
+        if (Rules.isComplete(handLegal, handPlayed)) {
+            String msg = String.format(t("turnDone"), colorName(moveWhite), handD1, handD2, colorName(!moveWhite));
+            endHandTurn();
+            resultView.setText(msg);
         }
     }
 
@@ -451,6 +576,7 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
         setSelected(-1);
+        boolean wasWhite = !lastMoveBlack;
         if (lastMoveBlack) {
             Board f = board.flipped();
             f.applyMove(lastMove);
@@ -458,7 +584,13 @@ public class MainActivity extends AppCompatActivity {
         } else {
             board.applyMove(lastMove);
         }
+        handTurnStart = null;
+        handPlayed.clear();
         positionChanged();
+        // the turn passes to the other color
+        moveWhite = !wasWhite;
+        updateModeButtons();
+        resultView.setText(String.format(t("turnDone"), colorName(wasWhite), dieValue(die1), dieValue(die2), colorName(!wasWhite)));
     }
 
     /** Black's move from the engine (black's numbering) written with the numbers printed on the board. */

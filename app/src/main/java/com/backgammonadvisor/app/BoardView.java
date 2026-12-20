@@ -26,6 +26,8 @@ public class BoardView extends View {
     private Board board = new Board();
     private int[][] arrows = new int[0][];
     private boolean arrowsBlack = false;
+    private int[] targets = new int[0];
+    private boolean targetsBlack = false;
     private int selected = -1;
     private Listener listener;
 
@@ -105,6 +107,13 @@ public class BoardView extends View {
 
     public void setBoard(Board b) {
         board = b;
+        invalidate();
+    }
+
+    /** Yellow dots where the selected checker may go (board indexes, or Board.OFF). */
+    public void setTargets(int[] t, boolean black) {
+        targets = t == null ? new int[0] : t;
+        targetsBlack = black;
         invalidate();
     }
 
@@ -246,6 +255,18 @@ public class BoardView extends View {
         if (myOff > 0) {
             drawChecker(c, colX(13), bottom - r * 1.5f, true);
             drawCount(c, colX(13), bottom - r * 1.5f, myOff, true);
+        }
+
+        for (int tIdx : targets) {
+            float[] pos;
+            if (tIdx == Board.OFF) {
+                pos = new float[]{colX(13), targetsBlack ? top + r * 1.5f : bottom - r * 1.5f};
+            } else {
+                int v = board.pips[tIdx];
+                int n = targetsBlack ? (v < 0 ? -v : 0) : (v > 0 ? v : 0);
+                pos = checkerPos(tIdx, n);
+            }
+            c.drawCircle(pos[0], pos[1], r * 0.42f, arrowHead);
         }
 
         if (selected >= 0 && selected <= 25 && board.pips[selected] != 0) {
