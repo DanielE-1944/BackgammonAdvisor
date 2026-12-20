@@ -37,8 +37,10 @@ public class MainActivity extends AppCompatActivity {
             {"moveOn", "Move: on", "הזזה: פעיל"},
             {"white", "White", "לבן"},
             {"black", "Black", "שחור"},
-            {"hint", "Move off: the board can't be changed by hand — use Best move and Apply move. Move on: tap a checker of the chosen color, then tap where it goes (OFF to bear off). You (white) move from 24 to 1, home bottom right.",
-                    "הזזה כבויה: אי אפשר לשנות את הלוח ביד — משתמשים ב\"המהלך הטוב ביותר\" וב\"בצע מהלך\". הזזה פעילה: מקישים על אבן בצבע שנבחר ואז על המקום שאליו היא זזה (OFF להוצאה). אתה (לבן) נע מ-24 ל-1, הבית שלך למטה מימין."},
+            {"hint", "Choose the color to play (White or Black). Move off: Roll, Best move and Apply move play that color with the engine. Move on: move checkers of that color by hand — tap a checker, then where it goes (OFF to bear off). White moves from 24 to 1, black from 1 to 24.",
+                    "בחר את הצבע שמשחק (לבן או שחור). הזזה כבויה: \"הטל\", \"המהלך הטוב ביותר\" ו\"בצע מהלך\" משחקים את הצבע הזה עם המנוע. הזזה פעילה: מזיזים אבנים בצבע הזה ביד — מקישים על אבן ואז על היעד (OFF להוצאה). הלבן נע מ-24 ל-1, השחור מ-1 ל-24."},
+            {"resultColor", "Best move for %s: %s", "המהלך הטוב ביותר ל%s: %s"},
+            {"noColor", "Place at least one %s checker.", "צריך לפחות אבן אחת בצבע %s."},
             {"turnMoveOn", "Turn Move on to move checkers by hand.", "הפעל הזזה כדי להזיז אבנים ביד."},
             {"wrongColor", "Moving %s checkers — change the color to move the others.", "נבחרו אבנים בצבע %s — החלף צבע כדי להזיז את האחרות."},
             {"blocked", "That point is blocked (2+ opposing checkers).", "הנקודה חסומה (2 אבנים או יותר של היריב)."},
@@ -62,6 +64,7 @@ public class MainActivity extends AppCompatActivity {
     private boolean hebrew;
     private Board board = Board.start();
     private String lastMove;
+    private boolean lastMoveBlack = false;
     private boolean moveOn = false;     // hand moves allowed only when on
     private boolean moveWhite = true;   // which color is moved by hand
     private int selected = -1;
@@ -196,11 +199,13 @@ public class MainActivity extends AppCompatActivity {
         whiteButton.setOnClickListener(v -> {
             moveWhite = true;
             setSelected(-1);
+            clearResult();
             updateModeButtons();
         });
         blackButton.setOnClickListener(v -> {
             moveWhite = false;
             setSelected(-1);
+            clearResult();
             updateModeButtons();
         });
         modeRow.addView(moveButton, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
@@ -322,8 +327,6 @@ public class MainActivity extends AppCompatActivity {
         styleMode(moveButton, t(moveOn ? "moveOn" : "moveOff"), moveOn);
         styleMode(whiteButton, t("white"), moveWhite);
         styleMode(blackButton, t("black"), !moveWhite);
-        whiteButton.setEnabled(moveOn);
-        blackButton.setEnabled(moveOn);
     }
 
     private void styleMode(Button b, String label, boolean active) {
@@ -391,11 +394,13 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void askBestMove() {
-        if (board.myCount() == 0) {
-            resultView.setText(t("noMine"));
+        final boolean black = !moveWhite;
+        if ((black ? board.oppCount() : board.myCount()) == 0) {
+            resultView.setText(String.format(t("noColor"), t(black ? "black" : "white")));
             return;
         }
-        final String id = PositionId.encode(board);
+        // The engine always plays "the player on roll": for black, ask with the board seen from black's side
+        final String id = PositionId.encode(black ? board.flipped() : board);
         final int d1 = dieValue(die1);
         final int d2 = dieValue(die2);
         final Board asked = board.copy();
@@ -413,7 +418,7 @@ public class MainActivity extends AppCompatActivity {
             final String err = error;
             main.post(() -> {
                 bestButton.setEnabled(true);
-                if (!java.util.Arrays.equals(asked.pips, board.pips)) {
+                if (!java.util.Arrays.equals(asked.pips, board.pips) || black == moveWhite) {
                     resultView.setText("");
                     return; // board changed meanwhile
                 }
@@ -422,6 +427,7 @@ public class MainActivity extends AppCompatActivity {
                     return;
                 }
                 lastMove = m;
+                lastMoveBlack = black;
                 showMove(m);
             });
         });
@@ -433,9 +439,10 @@ public class MainActivity extends AppCompatActivity {
             boardView.setArrows(null);
             return;
         }
-        // Keep the move notation left-to-right inside Hebrew text
-        resultView.setText(String.format(t("result"), "\u2066" + move + "\u2069"));
-        boardView.setArrows(Board.parseMove(move));
+        // Keep the move notation left-to-right inside Hebrew text; black's move is shown with the board's numbers
+        String shown = lastMoveBlack ? toBoardNumbers(move) : move;
+        resultView.setText(String.format(t("resultColor"), t(lastMoveBlack ? "black" : "white"), "\u2066" + shown + "\u2069"));
+        boardView.setArrows(Board.parseMove(move), lastMoveBlack);
     }
 
     private void applyBestMove() {
@@ -444,7 +451,24 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
         setSelected(-1);
-        board.applyMove(lastMove);
+        if (lastMoveBlack) {
+            Board f = board.flipped();
+            f.applyMove(lastMove);
+            board = f.flipped();
+        } else {
+            board.applyMove(lastMove);
+        }
         positionChanged();
+    }
+
+    /** Black's move from the engine (black's numbering) written with the numbers printed on the board. */
+    private static String toBoardNumbers(String move) {
+        StringBuilder sb = new StringBuilder();
+        for (int[] st : Board.parseMove(move)) {
+            if (sb.length() > 0) sb.append(' ');
+            sb.append(st[0] == 25 ? "bar" : String.valueOf(25 - st[0])).append('/')
+              .append(st[1] == 0 ? "off" : String.valueOf(25 - st[1]));
+        }
+        return sb.toString();
     }
 }

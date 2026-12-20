@@ -25,6 +25,7 @@ public class BoardView extends View {
 
     private Board board = new Board();
     private int[][] arrows = new int[0][];
+    private boolean arrowsBlack = false;
     private int selected = -1;
     private Listener listener;
 
@@ -114,7 +115,13 @@ public class BoardView extends View {
     }
 
     public void setArrows(int[][] a) {
+        setArrows(a, false);
+    }
+
+    /** Arrows for a suggested move. For black, steps use black's own numbering (25 = bar, 0 = off). */
+    public void setArrows(int[][] a, boolean black) {
         arrows = a == null ? new int[0][] : a;
+        arrowsBlack = black;
         invalidate();
     }
 
@@ -263,6 +270,27 @@ public class BoardView extends View {
 
     private void drawArrows(Canvas c, float mid) {
         if (arrows.length == 0) return;
+        if (arrowsBlack) {
+            Board temp = board.copy();
+            for (int[] step : arrows) {
+                int from = step[0] == 25 ? Board.OPP_BAR : 25 - step[0];
+                int fromCount = Math.max(1, Math.abs(temp.pips[from]));
+                float[] a = checkerPos(from, fromCount - 1);
+                float[] b;
+                if (step[1] == 0) {
+                    b = new float[]{colX(13), top + r * 1.5f};
+                } else {
+                    int to = 25 - step[1];
+                    int toCount = temp.pips[to] < 0 ? -temp.pips[to] : 0;
+                    b = checkerPos(to, toCount);
+                }
+                drawArrow(c, a[0], a[1], b[0], b[1]);
+                Board f = temp.flipped();
+                f.applyMove((step[0] == 25 ? "bar" : String.valueOf(step[0])) + "/" + (step[1] == 0 ? "off" : String.valueOf(step[1])));
+                temp = f.flipped();
+            }
+            return;
+        }
         Board temp = board.copy();
         for (int[] step : arrows) {
             int from = step[0];
