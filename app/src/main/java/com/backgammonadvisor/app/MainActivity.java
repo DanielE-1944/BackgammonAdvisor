@@ -63,8 +63,8 @@ public class MainActivity extends AppCompatActivity {
             {"full", "Each side has at most 15 checkers.", "לכל צד יש לכל היותר 15 אבנים."},
             {"engineErr", "Engine error: %s", "שגיאת מנוע: %s"},
             {"noMove", "Ask for the best move first.", "בקש קודם את המהלך הטוב ביותר."},
-            {"footer", "Engine: wildbg (MIT / Apache-2.0) · no doubling-cube advice",
-                    "מנוע: wildbg (MIT / Apache-2.0) · ללא ייעוץ על קוביית ההכפלה"},
+            {"footer", "Version %s · Engine: wildbg (MIT / Apache-2.0) · no doubling-cube advice",
+                    "גרסה %s · מנוע: wildbg (MIT / Apache-2.0) · ללא ייעוץ על קוביית ההכפלה"},
     };
 
     private boolean hebrew;
@@ -131,6 +131,15 @@ public class MainActivity extends AppCompatActivity {
         super.onDestroy();
         executor.submit(() -> engine.stop());
         executor.shutdown();
+    }
+
+    /** The versionName from build.gradle.kts (e.g. "1.1"), read from the installed app. */
+    private String appVersion() {
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Exception e) {
+            return "?";
+        }
     }
 
     private String t(String key) {
@@ -339,7 +348,7 @@ public class MainActivity extends AppCompatActivity {
         bestButton.setText(t("best"));
         applyButton.setText(t("apply"));
         startButton.setText(t("start"));
-        footerView.setText(t("footer"));
+        footerView.setText(String.format(t("footer"), appVersion()));
         setTitle(t("title"));
     }
 
