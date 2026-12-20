@@ -519,6 +519,8 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void askBestMove() {
+        // A half-played hand turn is taken back first: the engine plays the whole roll
+        if (handTurnStart != null && !handPlayed.isEmpty()) cancelHandTurn();
         final boolean black = !moveWhite;
         if ((black ? board.oppCount() : board.myCount()) == 0) {
             resultView.setText(String.format(t("noColor"), t(black ? "black" : "white")));
