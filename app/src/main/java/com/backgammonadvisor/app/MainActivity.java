@@ -522,7 +522,7 @@ public class MainActivity extends AppCompatActivity {
 
     private void clearResult() {
         lastMove = null;
-        if (resultView != null) resultView.setText("");
+        if (resultView != null) resultView.setText(winText()); // the win message stays until a new game
         if (boardView != null) boardView.setArrows(null);
     }
 
@@ -530,6 +530,7 @@ public class MainActivity extends AppCompatActivity {
         boardView.setBoard(board);
         pipsView.setText(String.format(t("pips"), board.myPips(), board.oppPips()));
         if (lastMove != null) showMove(lastMove);
+        if (board.result() != 0 && resultView != null) resultView.setText(winText()); // e.g. after a language change
     }
 
     private int dieValue(Spinner s) {
@@ -538,7 +539,7 @@ public class MainActivity extends AppCompatActivity {
 
     private void askBestMove() {
         if (board.result() != 0) {
-            resultView.setText(t("gameOver"));
+            Toast.makeText(this, t("gameOver"), Toast.LENGTH_SHORT).show();
             return;
         }
         // A half-played hand turn is taken back first: the engine plays the whole roll
@@ -618,12 +619,18 @@ public class MainActivity extends AppCompatActivity {
         resultView.setText(String.format(t("turnDone"), colorName(wasWhite), dieValue(die1), dieValue(die2), colorName(!wasWhite)));
     }
 
+    /** The win message for the current board ("" if the game is not over). */
+    private String winText() {
+        int r = board.result();
+        if (r == 0) return "";
+        return String.format(t("win" + Math.abs(r)), colorName(r > 0));
+    }
+
     /** If a color has borne off all its checkers, announces the winner. Returns true when the game is over. */
     private boolean announceIfOver() {
         int r = board.result();
         if (r == 0) return false;
-        boolean whiteWon = r > 0;
-        String msg = String.format(t("win" + Math.abs(r)), colorName(whiteWon));
+        String msg = winText();
         handTurnStart = null;
         handPlayed.clear();
         lastMove = null;
