@@ -45,6 +45,10 @@ public class MainActivity extends AppCompatActivity {
             {"illegal", "Not a legal move for these dice.", "זה לא מהלך חוקי לקוביות האלה."},
             {"noLegalPass", "No legal move for %s with %d-%d — the turn passes to %s.", "אין מהלך חוקי ל%s עם %d-%d — התור עובר ל%s."},
             {"turnDone", "%s played %d-%d. Now %s's turn — roll the dice.", "%s שיחק %d-%d. עכשיו תור ה%s — הטל את הקוביות."},
+            {"win1", "%s wins! 🎉", "%s ניצח! 🎉"},
+            {"win2", "%s wins a gammon! 🎉 (double)", "%s ניצח בגמון! 🎉 (כפול)"},
+            {"win3", "%s wins a backgammon! 🎉 (triple)", "%s ניצח בבקגמון! 🎉 (משולש)"},
+            {"gameOver", "The game is over — tap Starting position for a new game.", "המשחק נגמר — הקש \"עמדת פתיחה\" למשחק חדש."},
             {"resultColor", "Best move for %s: %s", "המהלך הטוב ביותר ל%s: %s"},
             {"noColor", "Place at least one %s checker.", "צריך לפחות אבן אחת בצבע %s."},
             {"turnMoveOn", "Turn Move on to move checkers by hand.", "הפעל הזזה כדי להזיז אבנים ביד."},
@@ -188,6 +192,10 @@ public class MainActivity extends AppCompatActivity {
         boardView.setListener(new BoardView.Listener() {
             @Override
             public void onPointTap(int idx) {
+                if (board.result() != 0) {
+                    Toast.makeText(MainActivity.this, t("gameOver"), Toast.LENGTH_SHORT).show();
+                    return;
+                }
                 if (!moveOn) {
                     Toast.makeText(MainActivity.this, t("turnMoveOn"), Toast.LENGTH_SHORT).show();
                     return;
@@ -499,6 +507,7 @@ public class MainActivity extends AppCompatActivity {
         handPlayed.addAll(path);
         setSelected(-1);
         positionChanged();
+        if (announceIfOver()) return;
         if (Rules.isComplete(handLegal, handPlayed)) {
             String msg = String.format(t("turnDone"), colorName(moveWhite), handD1, handD2, colorName(!moveWhite));
             endHandTurn();
@@ -528,6 +537,10 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void askBestMove() {
+        if (board.result() != 0) {
+            resultView.setText(t("gameOver"));
+            return;
+        }
         // A half-played hand turn is taken back first: the engine plays the whole roll
         if (handTurnStart != null && !handPlayed.isEmpty()) cancelHandTurn();
         final boolean black = !moveWhite;
@@ -598,10 +611,27 @@ public class MainActivity extends AppCompatActivity {
         handTurnStart = null;
         handPlayed.clear();
         positionChanged();
+        if (announceIfOver()) return;
         // the turn passes to the other color
         moveWhite = !wasWhite;
         updateModeButtons();
         resultView.setText(String.format(t("turnDone"), colorName(wasWhite), dieValue(die1), dieValue(die2), colorName(!wasWhite)));
+    }
+
+    /** If a color has borne off all its checkers, announces the winner. Returns true when the game is over. */
+    private boolean announceIfOver() {
+        int r = board.result();
+        if (r == 0) return false;
+        boolean whiteWon = r > 0;
+        String msg = String.format(t("win" + Math.abs(r)), colorName(whiteWon));
+        handTurnStart = null;
+        handPlayed.clear();
+        lastMove = null;
+        setSelected(-1);
+        boardView.setArrows(null);
+        resultView.setText(msg);
+        Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
+        return true;
     }
 
     /** Black's move from the engine (black's numbering) written with the numbers printed on the board. */

@@ -104,6 +104,27 @@ public class Board {
     }
 
     /**
+     * Game result: 0 = not over; +1 / +2 / +3 = white wins a single game / gammon / backgammon;
+     * -1 / -2 / -3 = black wins. Gammon: the loser has borne off no checker. Backgammon: also has
+     * a checker on the bar or in the winner's home board.
+     */
+    public int result() {
+        if (myCount() == 0) { // white has borne off all 15
+            if (oppOff() > 0) return 1;
+            if (pips[OPP_BAR] < 0) return 3;
+            for (int i = 1; i <= 6; i++) if (pips[i] < 0) return 3;
+            return 2;
+        }
+        if (oppCount() == 0) { // black has borne off all 15
+            if (myOff() > 0) return -1;
+            if (pips[MY_BAR] > 0) return -3;
+            for (int i = 19; i <= 24; i++) if (pips[i] > 0) return -3;
+            return -2;
+        }
+        return 0;
+    }
+
+    /**
      * Editor move: takes one checker from 'from' (either side) and puts it on 'to'.
      * Landing on a single opposing checker hits it (it goes to its bar);
      * a point with 2+ opposing checkers is blocked. 'to' may be OFF to bear the checker off.
