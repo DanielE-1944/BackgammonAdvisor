@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Backgammon Advisor</title>
+<meta name="description" content="Enter your dice and get the best backgammon move from a neural-network engine. Runs in the browser, also offline.">
+<meta name="theme-color" content="#F4ECDD">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Backgammon">
+<link rel="canonical" href="https://backgammonadvisorai.com/app/">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header>
+    <a id="home" href="/" data-t="title"></a>
+    <button id="lang" type="button" data-t="lang"></button>
+  </header>
+  <div id="board" class="board" dir="ltr"><svg id="svg" viewBox="0 0 14 11.6" aria-hidden="true"></svg></div>
+  <p id="pips" class="pips"></p>
+  <div class="row three">
+    <button id="move" type="button"></button>
+    <button id="white" type="button"></button>
+    <button id="black" type="button"></button>
+  </div>
+  <div class="dice">
+    <span data-t="dice"></span>
+    <select id="d1"></select>
+    <select id="d2"></select>
+    <button id="roll" type="button" data-t="roll"></button>
+  </div>
+  <div class="row">
+    <button id="best" class="primary" type="button" data-t="best"></button>
+    <button id="apply" type="button" data-t="apply"></button>
+  </div>
+  <p id="result" class="result" role="status"></p>
+  <button id="start" type="button" data-t="start"></button>
+  <p class="hint" data-t="hint"></p>
+  <section id="install" class="install" hidden>
+    <h2 data-t="i_title"></h2>
+    <ol><li data-t="i1"></li><li data-t="i2"></li><li data-t="i3"></li></ol>
+    <button id="hideInstall" type="button" data-t="i_hide"></button>
+  </section>
+  <footer><span data-t="footer"></span> · <a href="WILDBG-LICENSE-MIT.txt" data-t="license"></a></footer>
+</main>
+<div id="toast" class="toast" role="alert" hidden></div>
+<script src="strings.js"></script>
+<script src="nets.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -3,15 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Backgammon Advisor — the best move for your dice | Android app</title>
-<meta name="description" content="Backgammon Advisor is a free Android app: set up any position, enter your dice and get the best checker move from a neural-network engine. Works offline. English and Hebrew.">
+<script>
+/* device detection: runs before the page is drawn, so the right button is first from the start */
+(function () {
+  var ua = navigator.userAgent;
+  var apple = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  document.documentElement.setAttribute('data-device', /Android/i.test(ua) ? 'android' : apple ? 'apple' : 'other');
+})();
+</script>
+<title>Backgammon Advisor — the best move for your dice | Android and iPhone</title>
+<meta name="description" content="Backgammon Advisor is a free app for Android and iPhone: set up any position, enter your dice and get the best checker move from a neural-network engine. Works offline. English and Hebrew.">
 <link rel="canonical" href="https://backgammonadvisorai.com/">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#2E6B3F">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://backgammonadvisorai.com/">
 <meta property="og:title" content="Backgammon Advisor — the best move for your dice">
-<meta property="og:description" content="Set up the board, enter your dice, get the best move. Free Android app, works offline.">
+<meta property="og:description" content="Set up the board, enter your dice, get the best move. Free on Android and iPhone, works offline.">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -124,6 +132,43 @@
   footer .wrap { display: flex; flex-wrap: wrap; gap: 14px 28px; justify-content: space-between; }
   footer a { color: #E9DCC0; }
 
+  /* Download buttons by device */
+  .get { display: grid; gap: 12px; max-width: 460px; }
+  .dev {
+    display: flex; align-items: center; gap: 16px; padding: 14px 18px; border-radius: 12px; border: 2px solid var(--gold);
+    background: rgba(0,0,0,.25); color: #fff; text-decoration: none; line-height: 1.35; text-align: start;
+  }
+  .dev:hover { background: rgba(0,0,0,.4); }
+  .dev svg { width: 30px; height: 30px; flex: none; color: var(--gold); }
+  .dev b { display: block; font-size: 19px; }
+  .dev small { display: block; font-size: 15px; }
+  [data-device="android"] .dev.android, [data-device="apple"] .dev.apple { background: var(--gold); color: var(--ink); order: -1; }
+  [data-device="android"] .dev.android svg, [data-device="apple"] .dev.apple svg { color: var(--ink); }
+  .iphone { max-width: 460px; margin-top: 20px; }
+  .iphone .box { background: var(--paper); color: var(--ink); border-radius: 14px; padding: 18px; }
+  .iphone h2 { font-size: 21px; margin: 0 0 4px; }
+  .iphone p { margin: 0; }
+  .iphone ol { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 15px; }
+  .iphone li { display: flex; gap: 14px; line-height: 1.45; }
+  .iphone li > svg, .iphone li > img { width: 32px; height: 32px; flex: none; border-radius: 8px; color: var(--felt); }
+  .iphone li b { display: block; }
+  .iphone .why { margin-top: 20px; }
+  .iphone .why h2 { color: #fff; }
+  .iphone .why p { color: #E3F0E5; }
+  [data-device="android"] .iphone, [data-device="apple"] #install { display: none; }
+  [data-device="apple"] .two { grid-template-columns: 1fr; }
+  .final .get { margin: 0 auto; }
+  dialog { width: min(380px, calc(100vw - 32px)); border: 0; border-radius: 16px; padding: 22px; background: var(--paper); color: var(--ink); box-shadow: 0 14px 50px rgba(0,0,0,.6); }
+  dialog::backdrop { background: rgba(0,0,0,.6); }
+  dialog h2 { font-size: 21px; margin: 0 0 6px; }
+  dialog p { margin: 0 0 18px; }
+  dialog a, dialog button {
+    display: block; width: 100%; min-height: 48px; padding: 9px; border-radius: 10px; border: 2px solid var(--felt); background: none;
+    color: var(--ink); font: inherit; font-weight: 700; text-align: center; text-decoration: none; cursor: pointer;
+  }
+  dialog a.main { background: var(--felt); color: #fff; }
+  dialog button { border-color: transparent; }
+
   @media (max-width: 860px) {
     .hero-grid, .two { grid-template-columns: 1fr; }
     .cards { grid-template-columns: 1fr; }
@@ -153,15 +198,24 @@
   <section class="hero">
     <div class="wrap hero-grid">
       <div>
-        <span class="eyebrow" data-i18n="eyebrow">Free Android app · works offline</span>
+        <span class="eyebrow" data-i18n="eyebrow">Free app for Android and iPhone · works offline</span>
         <h1 data-i18n="h1">Roll the dice. Get the best move.</h1>
         <p class="lead" data-i18n="lead">Choose white or black, roll the dice, and a neural-network engine tells you exactly how to move your checkers — shown as notation and as arrows on the board. Or move by hand: only legal moves are allowed.</p>
-        <div class="cta">
-          <a class="btn" href="https://github.com/DanielE-1944/BackgammonAdvisor/releases/latest/download/BackgammonAdvisor.apk" download>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
-            <span data-i18n="download">Download for Android</span>
-          </a>
-          <span class="meta" data-i18n="meta">Version 1.2 · APK · 12 MB · Android 7.0+</span>
+        <div class="get">
+          <a class="dev android" href="https://github.com/DanielE-1944/BackgammonAdvisor/releases/latest/download/BackgammonAdvisor.apk" download><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M4 20h16"/></svg><span><b data-i18n="dA">Download for Samsung and Android</b><small data-i18n="dA2">APK file · version 1.2 · 12 MB</small></span></a>
+          <a class="dev apple" href="/app/?lang=en"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M12 7v6M9 10h6"/></svg><span><b data-i18n="dI">Open on iPhone and iPad</b><small data-i18n="dI2">Browser app · no App Store</small></span></a>
+        </div>
+        <div class="iphone" id="iphone">
+          <div class="box">
+            <h2 data-i18n="ipT">Add to your iPhone Home Screen</h2>
+            <p data-i18n="ip0">First open the app with the button above. Then:</p>
+            <ol>
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg><div><b data-i18n="ip1t">1. Tap Share</b><span data-i18n="ip1p">The icon next to the address bar or at the bottom of the screen.</span></div></li>
+              <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg><div><b data-i18n="ip2t">2. Choose “Add to Home Screen”</b><span data-i18n="ip2p">If you don’t see it, scroll down in the menu.</span></div></li>
+              <li><img src="/app/icon-192.png" alt=""><div><b data-i18n="ip3t">3. Open it from the icon</b><span data-i18n="ip3p">Backgammon Advisor opens full screen, like an app.</span></div></li>
+            </ol>
+          </div>
+          <div class="why"><h2 data-i18n="whyT">Why is there no file to download?</h2><p data-i18n="whyP">APK files are for Android only. On iPhone the app runs in the browser, with no file to install.</p></div>
         </div>
       </div>
       <div class="phone" aria-hidden="true">
@@ -200,10 +254,10 @@
         </ol>
       </div>
       <div id="install">
-        <h2 data-i18n="insTitle">Installing the APK</h2>
+        <h2 data-i18n="insTitle">Install on Samsung and Android</h2>
         <p class="sub" data-i18n="insSub">The app is distributed directly, not through Google Play. Installing takes a minute:</p>
         <ol class="steps">
-          <li><b data-i18n="i1t">Download</b><span data-i18n="i1p">Tap “Download for Android” on your phone. If Chrome warns about the file type, tap “Download anyway”.</span></li>
+          <li><b data-i18n="i1t">Download</b><span data-i18n="i1p">Tap “Download for Samsung and Android” on your phone. If Chrome warns about the file type, tap “Download anyway”.</span></li>
           <li><b data-i18n="i2t">Open the file</b><span data-i18n="i2p">Open BackgammonAdvisor.apk from the notification or from your Downloads folder.</span></li>
           <li><b data-i18n="i3t">Allow and install</b><span data-i18n="i3p">If asked, allow installing apps from this source, then tap Install.</span></li>
         </ol>
@@ -217,7 +271,7 @@
       <p class="sub"></p>
       <details><summary data-i18n="q1">Which engine does it use?</summary><p data-i18n="a1">wildbg, an open-source backgammon engine based on neural networks (MIT / Apache-2.0 license). It runs entirely on your phone.</p></details>
       <details><summary data-i18n="q2">Does it give doubling-cube advice?</summary><p data-i18n="a2">Not yet. The app suggests checker moves only, evaluated for money play (cubeless).</p></details>
-      <details><summary data-i18n="q3">Which phones are supported?</summary><p data-i18n="a3">Android 7.0 or newer on 64-bit ARM devices — practically every phone from the last several years.</p></details>
+      <details><summary data-i18n="q3">Which phones are supported?</summary><p data-i18n="a3">Android 7.0 or newer on 64-bit ARM devices — practically every phone from the last several years. On iPhone and iPad it runs in the browser, with the same engine.</p></details>
       <details><summary data-i18n="q4">Is it free? Does it collect data?</summary><p data-i18n="a4">It is free, with no ads and no account. The app does not use the internet and collects no data.</p></details>
       <details><summary data-i18n="q5">Why isn't it on Google Play?</summary><p data-i18n="a5">It is distributed as a signed APK from GitHub. You can check the release and its SHA-256 checksum on the GitHub release page.</p></details>
     </div>
@@ -227,10 +281,10 @@
     <div class="wrap">
       <h2 data-i18n="finTitle">Your next roll, solved.</h2>
       <p class="sub" data-i18n="finSub">Free, offline, in English and Hebrew.</p>
-      <a class="btn" href="https://github.com/DanielE-1944/BackgammonAdvisor/releases/latest/download/BackgammonAdvisor.apk" download>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
-        <span data-i18n="download">Download for Android</span>
-      </a>
+      <div class="get">
+          <a class="dev android" href="https://github.com/DanielE-1944/BackgammonAdvisor/releases/latest/download/BackgammonAdvisor.apk" download><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M4 20h16"/></svg><span><b data-i18n="dA">Download for Samsung and Android</b><small data-i18n="dA2">APK file · version 1.2 · 12 MB</small></span></a>
+          <a class="dev apple" href="/app/?lang=en"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M12 7v6M9 10h6"/></svg><span><b data-i18n="dI">Open on iPhone and iPad</b><small data-i18n="dI2">Browser app · no App Store</small></span></a>
+        </div>
     </div>
   </section>
 </main>
@@ -241,17 +295,46 @@
     <span><span data-i18n="also">Also by us:</span> <a href="https://chessadvisorai.com/">Chess Advisor</a> · <a href="https://pokeradvisorai.com/">Poker Advisor</a></span>
     <span><a href="https://github.com/DanielE-1944/BackgammonAdvisor/releases" data-i18n="releases">GitHub releases</a> · <a href="https://github.com/carsten-wenderdel/wildbg" data-i18n="engine">wildbg engine</a></span>
   </div>
+  <div class="wrap" style="margin-top:14px"><span data-i18n="tm">Android is a trademark of Google LLC. iPhone, iPad and App Store are trademarks of Apple Inc.</span></div>
 </footer>
+
+<dialog id="apkWarn" aria-labelledby="apkWarnT">
+  <h2 id="apkWarnT" data-i18n="w1">This file is for Android only</h2>
+  <p data-i18n="w2">It will not install on an iPhone or iPad.</p>
+  <div class="get">
+    <a class="main" href="/app/?lang=en" data-i18n="w3">Open on iPhone</a>
+    <a id="apkAnyway" href="https://github.com/DanielE-1944/BackgammonAdvisor/releases/latest/download/BackgammonAdvisor.apk" download data-i18n="w4">Download anyway</a>
+    <button type="button" id="apkCancel" data-i18n="w5">Cancel</button>
+  </div>
+</dialog>
 
 <script>
   var HE = {
     brand: "יועץ שש-בש",
     navFeatures: "יכולות", navInstall: "התקנה", navFaq: "שאלות",
-    eyebrow: "אפליקציה חינמית לאנדרואיד · עובדת בלי אינטרנט",
+    eyebrow: "אפליקציה חינמית לאנדרואיד ולאייפון · עובדת בלי אינטרנט",
     h1: "מטילים קוביות. מקבלים את המהלך הטוב ביותר.",
     lead: "בוחרים לבן או שחור, מטילים קוביות, ומנוע מבוסס רשתות נוירונים אומר בדיוק איך להזיז את האבנים — בכתב וגם בחצים על הלוח. או מזיזים ביד: רק מהלכים חוקיים מותרים.",
-    download: "הורדה לאנדרואיד",
-    meta: "גרסה 1.2 · APK · ‏12MB · אנדרואיד 7.0 ומעלה",
+    dA: "הורדה לסמסונג ולאנדרואיד",
+    dA2: "קובץ APK · גרסה 1.2 · ⁦12 MB⁩",
+    dI: "פתיחה באייפון ובאייפד",
+    dI2: "אפליקציית דפדפן · בלי App Store",
+    ipT: "הוספה למסך הבית באייפון",
+    ip0: "קודם פותחים את האפליקציה בכפתור למעלה. אחר כך:",
+    ip1t: "1. לוחצים על שיתוף",
+    ip1p: "הסמל ליד שורת הכתובת או בתחתית המסך.",
+    ip2t: "2. בוחרים “הוספה למסך הבית”",
+    ip2p: "אם זה לא מופיע, גוללים למטה בתפריט.",
+    ip3t: "3. פותחים מהסמל",
+    ip3p: "יועץ שש-בש נפתח במסך מלא, כמו אפליקציה.",
+    whyT: "למה אין קובץ להורדה?",
+    whyP: "קובץ APK מיועד לאנדרואיד בלבד. באייפון האפליקציה רצה בתוך הדפדפן, בלי התקנת קובץ.",
+    w1: "הקובץ הזה מיועד לאנדרואיד בלבד",
+    w2: "הוא לא יותקן באייפון או באייפד.",
+    w3: "פתיחה באייפון",
+    w4: "הורדה בכל זאת",
+    w5: "ביטול",
+    tm: "Android הוא סימן מסחרי של Google LLC. ‏iPhone, ‏iPad ו-App Store הם סימנים מסחריים של Apple Inc.",
     featTitle: "בנוי למשחקים אמיתיים",
     featSub: "משחקים ליד שולחן, אונליין או מנתחים משחק? מציבים את העמדה על הלוח ורואים מה מנוע חזק היה משחק.",
     f1t: "משחקים בכל צבע", f1p: "בוחרים לבן או שחור, מטילים או מזינים קוביות ומקבלים את המהלך הטוב ביותר לצד הזה. אחרי כל מהלך התור עובר לצבע השני.",
@@ -261,14 +344,14 @@
     s1t: "בוחרים צבע ומטילים", s1p: "בוחרים לבן או שחור, ואז מטילים או מזינים את שני המספרים. דאבל משוחק ארבע פעמים, כמו במשחק האמיתי.",
     s2t: "שואלים את המנוע…", s2p: "כשההזזה כבויה מקישים \"המהלך הטוב ביותר\": המנוע בודק כל מהלך חוקי ומציג את החזק ביותר. \"בצע מהלך\" משחק אותו.",
     s3t: "…או מזיזים ביד", s3p: "כשההזזה פעילה מקישים על אבן ואז על היעד. רק מהלכים חוקיים לקוביות מותרים.",
-    insTitle: "התקנת ה-APK", insSub: "האפליקציה מופצת ישירות ולא דרך Google Play. ההתקנה לוקחת דקה:",
-    i1t: "הורדה", i1p: "מקישים \"הורדה לאנדרואיד\" בטלפון. אם Chrome מזהיר על סוג הקובץ, מקישים \"הורד בכל זאת\".",
+    insTitle: "התקנה בסמסונג ובאנדרואיד", insSub: "האפליקציה מופצת ישירות ולא דרך Google Play. ההתקנה לוקחת דקה:",
+    i1t: "הורדה", i1p: "מקישים \"הורדה לסמסונג ולאנדרואיד\" בטלפון. אם Chrome מזהיר על סוג הקובץ, מקישים \"הורד בכל זאת\".",
     i2t: "פותחים את הקובץ", i2p: "פותחים את BackgammonAdvisor.apk מההתראה או מתיקיית ההורדות.",
     i3t: "מאשרים ומתקינים", i3p: "אם מתבקשים, מאשרים התקנת אפליקציות מהמקור הזה ומקישים \"התקן\".",
     faqTitle: "שאלות",
     q1: "באיזה מנוע האפליקציה משתמשת?", a1: "wildbg — מנוע שש-בש בקוד פתוח מבוסס רשתות נוירונים (רישיון MIT / Apache-2.0). הוא רץ כולו בטלפון.",
     q2: "יש ייעוץ על קוביית ההכפלה?", a2: "עדיין לא. האפליקציה מציעה רק הזזת אבנים, בהערכה של משחק על כסף (ללא קובייה).",
-    q3: "באילו טלפונים היא עובדת?", a3: "אנדרואיד 7.0 ומעלה במכשירי ARM של 64 ביט — כמעט כל טלפון מהשנים האחרונות.",
+    q3: "באילו טלפונים היא עובדת?", a3: "אנדרואיד 7.0 ומעלה במכשירי ARM של 64 ביט — כמעט כל טלפון מהשנים האחרונות. באייפון ובאייפד היא רצה בתוך הדפדפן, עם אותו מנוע.",
     q4: "היא חינמית? אוספת מידע?", a4: "חינמית, בלי פרסומות ובלי חשבון. האפליקציה לא משתמשת באינטרנט ולא אוספת שום מידע.",
     q5: "למה היא לא ב-Google Play?", a5: "היא מופצת כקובץ APK חתום מ-GitHub. אפשר לבדוק את הגרסה ואת ה-SHA-256 שלה בעמוד הגרסה ב-GitHub.",
     finTitle: "ההטלה הבאה שלך — פתורה.", finSub: "חינם, בלי אינטרנט, בעברית ובאנגלית.",
@@ -278,8 +361,8 @@
   document.querySelectorAll("[data-i18n]").forEach(function (el) { EN[el.getAttribute("data-i18n")] = el.textContent; });
   var titles = {
     en: [document.title, document.querySelector('meta[name="description"]').content],
-    he: ["יועץ שש-בש — המהלך הטוב ביותר לקוביות שלך | אפליקציה לאנדרואיד",
-         "יועץ שש-בש: אפליקציה חינמית לאנדרואיד. מציבים עמדה, בוחרים קוביות ומקבלים את המהלך הטוב ביותר ממנוע רשתות נוירונים. עובדת בלי אינטרנט."]
+    he: ["יועץ שש-בש — המהלך הטוב ביותר לקוביות שלך | לאנדרואיד ולאייפון",
+         "יועץ שש-בש: אפליקציה חינמית לאנדרואיד ולאייפון. מציבים עמדה, בוחרים קוביות ומקבלים את המהלך הטוב ביותר ממנוע רשתות נוירונים. עובדת בלי אינטרנט."]
   };
   function apply(lang) {
     var d = lang === "he" ? HE : EN;
@@ -289,6 +372,7 @@
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === "he" ? "rtl" : "ltr";
     document.title = titles[lang][0];
+    document.querySelectorAll('a[href^="/app/"]').forEach(function (a) { a.href = "/app/?lang=" + lang; });
     document.querySelector('meta[name="description"]').content = titles[lang][1];
     document.getElementById("lang").textContent = lang === "he" ? "English" : "עברית";
     try { localStorage.setItem("lang", lang); } catch (e) {}
@@ -301,6 +385,19 @@
   document.getElementById("lang").addEventListener("click", function () {
     apply(document.documentElement.lang === "he" ? "en" : "he");
   });
+
+  /* On Apple devices: warn before downloading an APK that cannot be installed there */
+  (function () {
+    var w = document.getElementById("apkWarn");
+    if (document.documentElement.getAttribute("data-device") !== "apple") return;
+    document.querySelector('nav a[href="#install"]').href = "#iphone";
+    if (!w.showModal) return;
+    document.querySelectorAll(".dev.android").forEach(function (a) {
+      a.addEventListener("click", function (e) { e.preventDefault(); w.showModal(); });
+    });
+    document.getElementById("apkAnyway").addEventListener("click", function () { w.close(); });
+    document.getElementById("apkCancel").addEventListener("click", function () { w.close(); });
+  })();
 </script>
 </body>
 </html>
